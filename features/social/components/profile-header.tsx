@@ -2,12 +2,36 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
 import type { ProfileStats } from "../types";
 
-export default function ProfileHeader({ profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice }: {
+function useAnimatedStat(value: number) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const target = Math.max(0, Number(value) || 0);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCount(target);
+      return;
+    }
+    let frame = 0;
+    const started = performance.now();
+    const duration = 850;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(target * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return count;
+}
+
+export default function ProfileHeader({ profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice, verified }: {
   profile: { username: string; display_name: string; bio: string; website?: string | null };
   avatar: string;
   stats: ProfileStats;
@@ -16,23 +40,38 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   actions: ReactNode;
   onAddStory?: () => void;
   notice?: string;
+  verified?: boolean;
 }) {
   const website = normalizeProfileWebsite(profile.website);
-  return <section className="profile-header-premium" aria-label="Profile overview">
-    <div className="profile-header-avatar">
-      <AvatarImage src={avatar} alt={profile.display_name} size={180} />
+  const posts = useAnimatedStat(stats.posts);
+  const followers = useAnimatedStat(stats.followers);
+  const following = useAnimatedStat(stats.following);
+  const [coverOffset, setCoverOffset] = useState(0);
+  useEffect(() => {
+    const onScroll = () => setCoverOffset(Math.min(28, Math.max(-28, window.scrollY * 0.08)));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return <section className="profile-header-premium avz-profile-header" aria-label="Profile overview">
+    <div className="avz-profile-cover" style={{ transform: `translateY(${coverOffset}px)` }} aria-hidden="true">
+      <div className="avz-profile-cover-art" />
+      <span className="avz-profile-cover-glow" />
+    </div>
+    <div className="profile-header-avatar avz-profile-avatar">
+      <div className="avz-profile-avatar-ring"><AvatarImage src={avatar} alt={profile.display_name} size={180} /></div>
       {onAddStory && <button type="button" aria-label="Add moment" onClick={onAddStory}><Icon name="plus" size={15} /></button>}
     </div>
-    <div className="profile-header-identity">
-      <h1>{profile.display_name}</h1>
+    <div className="profile-header-identity avz-profile-identity">
+      <h1>{profile.display_name}{verified && <span className="avz-verified-shimmer" title="Verified account" aria-label="Verified account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 14.7 4l3.4-.1 1.1 3.2 2.8 2-1 3.3 1 3.3-2.8 2-1.1 3.2-3.4-.1L12 22l-2.7-2.2-3.4.1-1.1-3.2-2.8-2 1-3.3-1-3.3 2.8-2 1.1-3.2 3.4.1z" fill="currentColor"/><path d="m7.5 12.1 2.8 2.7 6.2-6.2" fill="none" stroke="#10220a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>}</h1>
       <span>@{profile.username}</span>
       {profile.bio && <p>{profile.bio}</p>}
       {website && <a className="profile-header-website" href={website.href} target="_blank" rel="noopener noreferrer nofollow"><Icon name="link" size={16} /><span>{website.label}</span></a>}
     </div>
-    <div className="profile-header-stats" aria-label="Profile statistics">
-      <span><b>{formatProfileStat(stats.posts)}</b><small>Posts</small></span>
-      <Link href={followersHref}><b>{formatProfileStat(stats.followers)}</b><small>Followers</small></Link>
-      <Link href={followingHref}><b>{formatProfileStat(stats.following)}</b><small>Following</small></Link>
+    <div className="profile-header-stats avz-profile-stats" aria-label="Profile statistics">
+      <span><b>{formatProfileStat(posts)}</b><small>Posts</small></span>
+      <Link href={followersHref}><b>{formatProfileStat(followers)}</b><small>Followers</small></Link>
+      <Link href={followingHref}><b>{formatProfileStat(following)}</b><small>Following</small></Link>
     </div>
     <div className="profile-header-actions">{actions}</div>
     {notice && <p className="profile-header-notice" role="status">{notice}</p>}
