@@ -6,6 +6,7 @@ import "./avenzo-design-system.css";
 import "./avenzo-premium.css";
 import "./avenzo-v2.css";
 import "./avenzo-2.1.css";
+import "./avenzo-design-system-v3.css";
 import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
 import NetworkStatus from "../components/network-status";
 import AuthenticatedRuntime from "../components/authenticated-runtime";
@@ -78,7 +79,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={jakarta.variable + " avenzo-next"}>
+      <body className={jakarta.variable + " avenzo-next avz-ambient"}>
         <PreferencesBootstrap />
         <BrandConfigBootstrap />
         <AuthenticatedRuntime />
