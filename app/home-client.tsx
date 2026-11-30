@@ -115,10 +115,21 @@ export default function HomeClient({
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  useEffect(() => {
+    void supabase
+      .from("brand_config")
+      .select("app_name")
+      .eq("id", true)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.app_name?.trim()) setBrandName(data.app_name.trim());
+      }, () => {});
+  }, [supabase]);
   const runtimePreferences = useRuntimePreferences();
   const t = useUiTranslation();
 
   const [profile, setProfile] = useState(initialProfile);
+  const [brandName, setBrandName] = useState("AVENZO");
   const [screen, setScreen] = useState<Screen>(initialScreen || "home");
   const [homeFeedMode, setHomeFeedMode] =
     useState<"following" | "for-you">("for-you");
@@ -1413,7 +1424,7 @@ export default function HomeClient({
               type="button"
               className="avenzo-mobile-home-wordmark"
               onClick={() => selectPrimaryScreen("home")}
-              aria-label="AVENZO home"
+              aria-label={brandName + " home"}
             >
               AVENZO
             </button>
@@ -1421,7 +1432,7 @@ export default function HomeClient({
               <button
                 type="button"
                 onClick={() => selectPrimaryScreen("explore")}
-                aria-label="Search AVENZO"
+                aria-label={"Search " + brandName}
               >
                 <Icon name="search" size={21} />
               </button>
@@ -1487,11 +1498,11 @@ export default function HomeClient({
         <button
           className="brand"
           onClick={() => selectPrimaryScreen("home")}
-          aria-label="AVENZO home"
+          aria-label={brandName + " home"}
         >
           <span className="brand-home-content">
             <BrandLogo size={34} />
-            <span>AVENZO</span>
+            <span>{brandName}</span>
           </span>
         </button>
 
@@ -1500,7 +1511,7 @@ export default function HomeClient({
           style={{ display: "none" }}
           type="button"
           onClick={() => selectPrimaryScreen("explore")}
-          aria-label="Search AVENZO"
+          aria-label={"Search " + brandName}
         >
           <Icon name="search" size={21} />
         </button>
@@ -1518,7 +1529,7 @@ export default function HomeClient({
               if (event.key === "Enter" && !event.nativeEvent.isComposing && query.trim()) { setHeaderSearchOpen(false); setSearchKind("people"); selectPrimaryScreen("explore"); }
             }}
             placeholder="Search people, posts, reels or #hashtags"
-            aria-label="Search AVENZO"
+            aria-label={"Search " + brandName}
           />
           {query && (
             <button
@@ -1680,7 +1691,7 @@ export default function HomeClient({
             <>
               <section className="home-dashboard-head">
                 <div>
-                  <div className="eyebrow">YOUR AVENZO</div>
+                  <div className="eyebrow">YOUR {brandName}</div>
                   <h1>Home</h1>
                   <p>People you follow. Moments worth sharing.</p>
                 </div>
@@ -1758,12 +1769,12 @@ export default function HomeClient({
 
               <div className="feed-toolbar home-feed-toolbar">
                 <div>
-                  <div className="eyebrow">AVENZO FEED</div>
+                  <div className="eyebrow">{brandName} FEED</div>
                   <h2>Home</h2>
                   <span>
                     {homeFeedMode === "following"
                       ? "Posts from you and people you follow."
-                      : "Real public content across AVENZO."}
+                      : "Real public content across " + brandName + "."}
                   </span>
                 </div>
                 <div className="home-feed-sort" role="group" aria-label="Sort feed">
@@ -1788,7 +1799,7 @@ export default function HomeClient({
                   text={
                     homeFeedMode === "following"
                       ? "Create your first post or follow people to see their content."
-                      : "Public posts from real AVENZO users will appear here."
+                      : "Public posts from real " + brandName + " users will appear here."
                   }
                   action={() => {
                     setCreateMode("post");
@@ -1848,7 +1859,7 @@ export default function HomeClient({
           {screen === "explore" && (
             <section className="explore-page">
               <div className="avenzo-mobile-explore-head" style={{ display: "none" }}>
-                <b>AVENZO</b>
+                <b>{brandName}</b>
                 <div>
                   <button
                     type="button"
@@ -2092,7 +2103,7 @@ export default function HomeClient({
           <div className="side-card avenzo-spaces-card">
             <div className="side-card-head">
               <div>
-                <small>AVENZO SPACES</small>
+                <small>{brandName} SPACES</small>
                 <b>Your social hub</b>
               </div>
             </div>
@@ -2151,7 +2162,7 @@ export default function HomeClient({
           </div>
 
           <div className="product-note">
-            <strong>AVENZO</strong>
+            <strong>{brandName}</strong>
             <span>A more thoughtful social space.</span>
           </div>
         </aside>
