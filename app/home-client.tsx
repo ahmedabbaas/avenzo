@@ -394,18 +394,32 @@ export default function HomeClient({
   }
 
   const loadNextFeedPage = useCallback(async () => {
-    const isFollowing = homeFeedMode === "following";\n    const hasMore = isFollowing ? feedHasMore : exploreFeedHasMore;\n    const cursor = isFollowing ? feedCursorRef.current : exploreFeedCursorRef.current;\n    if (feedPageLoadingRef.current || !hasMore || !cursor) return;
+    const isFollowing = homeFeedMode === "following";
+    const hasMore = isFollowing ? feedHasMore : exploreFeedHasMore;
+    const cursor = isFollowing ? feedCursorRef.current : exploreFeedCursorRef.current;
+    if (feedPageLoadingRef.current || !hasMore || !cursor) return;
     feedPageLoadingRef.current = true;
     setFeedLoadingMore(true);
     setFeedPageError("");
     try {
-      const page = isFollowing\n        ? await fetchFeedPostsPage(supabase, initialProfile.id, cursor, 36)\n        : await fetchExplorePostsPage(supabase, initialProfile.id, cursor, 36);
-      setPosts((current) => {
-        const existing = new Set(current.map((post) => post.id));
-        return [...current, ...page.posts.filter((post) => !existing.has(post.id))];
-      });
-      feedCursorRef.current = page.nextCursor;
-      setFeedHasMore(page.hasMore);
+      const page = isFollowing
+        ? await fetchFeedPostsPage(supabase, initialProfile.id, cursor, 36)
+        : await fetchExplorePostsPage(supabase, initialProfile.id, cursor, 36);
+      if (isFollowing) {
+        setPosts((current) => {
+          const existing = new Set(current.map((post) => post.id));
+          return [...current, ...page.posts.filter((post) => !existing.has(post.id))];
+        });
+        feedCursorRef.current = page.nextCursor;
+        setFeedHasMore(page.hasMore);
+      } else {
+        setExplorePosts((current) => {
+          const existing = new Set(current.map((post) => post.id));
+          return [...current, ...page.posts.filter((post) => !existing.has(post.id))];
+        });
+        exploreFeedCursorRef.current = page.nextCursor;
+        setExploreFeedHasMore(page.hasMore);
+      }
     } catch {
       setFeedPageError("More posts couldn’t load. Tap to retry.");
     } finally {
@@ -424,7 +438,6 @@ export default function HomeClient({
     observer.observe(target);
     return () => observer.disconnect();
   }, [screen, homeFeedMode, feedHasMore, exploreFeedHasMore, loadNextFeedPage]);
-
   async function loadProfileContent(force = true) {
     if (!force && profileContentLoadedRef.current) return;
     if (profileContentLoadRef.current) return profileContentLoadRef.current;
