@@ -237,7 +237,7 @@ export default function ProfileView({
         >
           <ProfileSavedGrid userId={profile.id} />
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
