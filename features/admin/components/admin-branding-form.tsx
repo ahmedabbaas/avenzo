@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 
 type BrandConfig = {
@@ -16,6 +17,7 @@ const BRAND_BUCKET_PREFIX = "https://ltlxynrssgpqgzbdpliv.supabase.co/storage/v1
 
 export default function AdminBrandingForm({ initialBrand }: { initialBrand: BrandConfig }) {
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
   const [form, setForm] = useState({
     app_name: initialBrand.app_name,
     tagline: initialBrand.tagline,
@@ -129,8 +131,12 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
         setMessage(error?.message || "Save denied. Admin database policy ne update reject kiya.");
         return;
       }
+      document.documentElement.style.setProperty("--accent", form.accent_color.toUpperCase());
+      document.documentElement.style.setProperty("--accent-strong", form.accent_color.toUpperCase());
+      document.documentElement.style.setProperty("--accent-soft", form.accent_color.toUpperCase() + "1A");
       setSuccess(true);
       setMessage("Brand configuration database mein save ho gayi. App branding refresh hone par apply hogi.");
+      router.refresh();
     } catch {
       setMessage("Save failed. Network ya database error.");
     } finally {
