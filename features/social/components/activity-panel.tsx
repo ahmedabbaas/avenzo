@@ -383,6 +383,7 @@ export default function ActivityPanel({
                           {item.entity && (thumbnailUrl ? <UserMediaImage src={thumbnailUrl} alt={item.entity.kind === "post" ? "Post thumbnail" : "Reel thumbnail"} className="notification-thumbnail" loading="lazy" /> : item.entity.mediaType === "video" ? <span className="notification-thumbnail notification-video-placeholder"><Icon name="reels" size={18} /></span> : null)}
                         </Link>
                         <div className="activity-hover-actions"><Link href={href} className="activity-action-open"><Icon name="activity" size={14} /> Open</Link>{item.actor?.username && <Link href={"/u/" + encodeURIComponent(item.actor.username)} className="activity-action-profile"><Icon name="userModern" size={14} /> Profile</Link>}</div>
+                        <button className="activity-mobile-action-toggle" type="button" aria-label="Show notification actions" onClick={() => setRevealedActions(revealedActions === item.id ? null : item.id)}><Icon name="messages" size={16}/></button>
                       </article>
                     );
                   })}
