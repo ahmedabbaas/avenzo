@@ -635,6 +635,7 @@ export default function ReelsPanel({
           <Link className="btn" href="/home?create=reel">Upload Reel</Link>
         </div>
       ) : (
+        <>
         <div className="reels-viewport" ref={viewportRef}>
           {displayedReels.map((reel, index) => {
             const author = reel.profile;
@@ -1010,6 +1011,7 @@ export default function ReelsPanel({
           })}
         </div>
         {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>}
+        </>
       )}
 
       <MobileBottomNav
