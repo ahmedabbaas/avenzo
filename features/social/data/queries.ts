@@ -476,6 +476,41 @@ export async function fetchSavedPostIds(
   return (data || []).map((row: { post_id: string }) => row.post_id);
 }
 
+const feedPageCache = new Map<string, { page: FeedPostsPage; savedAt: number }>();
+const feedPageRequests = new Map<string, Promise<FeedPostsPage>>();
+const FEED_PAGE_CACHE_TTL_MS = 5_000;
+
+export function invalidateFeedPageCache() {
+  feedPageCache.clear();
+}
+
+async function cachedFeedPage(key: string, load: () => Promise<FeedPostsPage>): Promise<FeedPostsPage> {
+  const cached = feedPageCache.get(key);
+  if (cached && Date.now() - cached.savedAt < FEED_PAGE_CACHE_TTL_MS) return cached.page;
+  const pending = feedPageRequests.get(key);
+  if (pending) return pending;
+  const request = load().then((page) => {
+    feedPageCache.set(key, { page, savedAt: Date.now() });
+    if (feedPageCache.size > 48) {
+      const oldest = feedPageCache.keys().next().value;
+      if (oldest) feedPageCache.delete(oldest);
+    }
+    return page;
+  }).finally(() => feedPageRequests.delete(key));
+  feedPageRequests.set(key, request);
+  return request;
+}
+
+export function fetchFeedPostsPage(supabase: SupabaseClient, userId: string, cursor: FeedPageCursor | null = null, pageSize = 36) {
+  const key = "following|" + userId + "|" + (cursor ? cursor.created_at + "|" + cursor.id : "first") + "|" + pageSize;
+  return cachedFeedPage(key, () => fetchFeedPostsPageUncached(supabase, userId, cursor, pageSize));
+}
+
+export function fetchExplorePostsPage(supabase: SupabaseClient, userId: string, cursor: FeedPageCursor | null = null, pageSize = 36) {
+  const key = "explore|" + userId + "|" + (cursor ? cursor.created_at + "|" + cursor.id : "first") + "|" + pageSize;
+  return cachedFeedPage(key, () => fetchExplorePostsPageUncached(supabase, userId, cursor, pageSize));
+}
+
 export async function fetchFeedPosts(
   supabase: SupabaseClient,
   userId: string
@@ -703,7 +738,7 @@ export async function fetchPostById(
   return posts[0] || null;
 }
 
-export async function fetchExplorePostsPage(
+async function fetchExplorePostsPageUncached(
   supabase: SupabaseClient,
   userId: string,
   cursor: FeedPageCursor | null = null,
@@ -896,7 +931,7 @@ async function fetchReelsUncached(
 export type FeedPageCursor = { created_at: string; id: string };
 export type FeedPostsPage = { posts: Post[]; hasMore: boolean; nextCursor: FeedPageCursor | null };
 
-export async function fetchFeedPostsPage(
+async function fetchFeedPostsPageUncached(
   supabase: SupabaseClient,
   userId: string,
   cursor: FeedPageCursor | null = null,
