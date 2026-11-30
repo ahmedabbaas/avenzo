@@ -37,6 +37,7 @@ import {
 import {
   fetchExplorePosts,
   fetchFeedPosts,
+  fetchFeedPostsPage,
   fetchPeopleAndFollowing,
   fetchProfile,
   fetchProfilePosts,
@@ -207,6 +208,12 @@ export default function HomeClient({
   const explorePostsLoadedRef = useRef(false);
   const reelsLoadedRef = useRef(false);
   const followingFeedLoadedRef = useRef(false);
+  const feedCursorRef = useRef<{ created_at: string; id: string } | null>(null);
+  const feedPageLoadingRef = useRef(false);
+  const feedSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [feedHasMore, setFeedHasMore] = useState(false);
+  const [feedLoadingMore, setFeedLoadingMore] = useState(false);
+  const [feedPageError, setFeedPageError] = useState("");
   const screenScrollRef = useRef<Partial<Record<Screen, number>>>({});
   const pendingScreenScrollRef = useRef<number | null>(null);
   const [exploreError, setExploreError] = useState("");
@@ -374,10 +381,47 @@ export default function HomeClient({
   }, [loadDrafts]);
 
   async function loadPosts() {
-    const nextPosts = await fetchFeedPosts(supabase, initialProfile.id);
-    setPosts(nextPosts);
+    feedCursorRef.current = null;
+    setFeedHasMore(false);
+    setFeedPageError("");
+    const page = await fetchFeedPostsPage(supabase, initialProfile.id, null, 36);
+    setPosts(page.posts);
+    feedCursorRef.current = page.nextCursor;
+    setFeedHasMore(page.hasMore);
     followingFeedLoadedRef.current = true;
   }
+
+  async function loadNextFeedPage() {
+    if (feedPageLoadingRef.current || !feedHasMore || !feedCursorRef.current || homeFeedMode !== "following") return;
+    feedPageLoadingRef.current = true;
+    setFeedLoadingMore(true);
+    setFeedPageError("");
+    try {
+      const page = await fetchFeedPostsPage(supabase, initialProfile.id, feedCursorRef.current, 36);
+      setPosts((current) => {
+        const existing = new Set(current.map((post) => post.id));
+        return [...current, ...page.posts.filter((post) => !existing.has(post.id))];
+      });
+      feedCursorRef.current = page.nextCursor;
+      setFeedHasMore(page.hasMore);
+    } catch {
+      setFeedPageError("More posts couldn’t load. Tap to retry.");
+    } finally {
+      feedPageLoadingRef.current = false;
+      setFeedLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    if (screen !== "home" || homeFeedMode !== "following" || !feedHasMore) return;
+    const target = feedSentinelRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void loadNextFeedPage();
+    }, { rootMargin: "900px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [screen, homeFeedMode, feedHasMore, posts.length]);
 
   async function loadProfileContent(force = true) {
     if (!force && profileContentLoadedRef.current) return;
@@ -1851,6 +1895,9 @@ export default function HomeClient({
                       commentAvatarUrl={avatarFor(profile)}
                     />
                   ))}
+                  {homeFeedMode === "following" && feedHasMore && <div ref={feedSentinelRef} className="feed-pagination-sentinel" aria-hidden="true" />}
+                  {homeFeedMode === "following" && feedLoadingMore && <div className="feed-pagination-status" role="status">Loading more posts…</div>}
+                  {homeFeedMode === "following" && feedPageError && <button type="button" className="feed-pagination-retry" onClick={() => void loadNextFeedPage()}>{feedPageError}</button>}
                 </div>
               )}
             </>
