@@ -78,6 +78,10 @@ function notificationHref(item: ActivityItem) {
     : "/home?screen=activity";
 }
 
+
+function groupActivityDate(dateString: string) { const date = new Date(dateString); const today = new Date(); const start = new Date(today.getFullYear(),today.getMonth(),today.getDate()); const day = new Date(date.getFullYear(),date.getMonth(),date.getDate()); const diff = Math.floor((start.getTime()-day.getTime())/86400000); return diff <= 0 ? "Today" : diff < 7 ? "This week" : "Earlier"; }
+function activityTone(type: string) { if(type === "like" || type === "comment_like") return { icon:"heartModern" as const, tone:"heart" }; if(type === "comment" || type === "reply") return { icon:"messages" as const, tone:"comment" }; if(type.startsWith("follow")) return { icon:"userModern" as const, tone:"follow" }; return { icon:"bellModern" as const, tone:"other" }; }
+
 export default function ActivityPanel({
   supabase,
   userId,
@@ -271,11 +275,7 @@ export default function ActivityPanel({
 
   return (
     <>
-      <PageTitle
-        eyebrow="ACTIVITY"
-        title="Notifications"
-        text="Likes, comments, replies and follows."
-      />
+      <div className="activity-page-heading"><div className="activity-heading-orb"><Icon name="bellModern" size={21}/></div><div><small className="activity-eyebrow">YOUR SOCIAL PULSE</small><h1>Activity</h1><p>Likes, comments, replies and follows.</p></div>{items.some((item) => !item.read_at) && <span className="activity-unread-total">{items.filter((item) => !item.read_at).length} new</span>}</div>
 
       {collabInvites.length > 0 && (
         <section className="collab-invites" aria-label="Collaboration invites">
@@ -348,83 +348,8 @@ export default function ActivityPanel({
           </button>
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
-          title="No activity yet."
-          text="When people interact with you, it will appear here."
-        />
+        <section className="activity-empty"><div className="activity-empty-art" aria-hidden="true"><span className="activity-empty-orbit orbit-one"/><span className="activity-empty-orbit orbit-two"/><div className="activity-empty-bell"><Icon name="bellModern" size={42}/></div><span className="activity-empty-spark spark-a">✦</span><span className="activity-empty-spark spark-b">✧</span><span className="activity-empty-spark spark-c">✦</span></div><h2>You’re all caught up</h2><p>When someone likes, comments, follows or replies, you’ll see it here.</p><Link className="btn secondary" href="/home">Explore AVENZO</Link></section>
       ) : (
-        <div className="notification-list">
-          {items.map((item) => {
-            const actorName = item.actor?.display_name || "Someone";
-            const username = item.actor?.username || "user";
-            const href = notificationHref(item);
-            const thumbnailUrl = item.entity?.mediaPath
-              ? supabase.storage
-                  .from("media")
-                  .getPublicUrl(item.entity.mediaPath).data.publicUrl
-              : "";
-
-            return (
-              <Link
-                className={
-                  "notification notification-link " +
-                  (!item.read_at ? "unread" : "")
-                }
-                href={href}
-                key={item.id}
-              >
-                <AvatarImage
-                  src={
-                    item.actor
-                      ? avatarFor(item.actor)
-                      : initialsAvatar(actorName)
-                  }
-                  alt={actorName}
-                  size={80}
-                />
-
-                <div className="notification-copy">
-                  <p>
-                    <b >
-                      @{username}
-                    </b>{" "}
-                    {notificationCopy(item)}
-                  </p>
-                  <small>{formatRelativeTime(item.created_at)}</small>
-                </div>
-
-                {!item.read_at && (
-                  <i
-                    className="notification-unread-dot"
-                    aria-label="Unread notification"
-                  />
-                )}
-
-                {item.entity &&
-                  (thumbnailUrl ? (
-                    <UserMediaImage
-                      src={thumbnailUrl}
-                      alt={
-                        item.entity.kind === "post"
-                          ? "Post thumbnail"
-                          : "Reel thumbnail"
-                      }
-                      className="notification-thumbnail"
-                      loading="lazy"
-                    />
-                  ) : item.entity.mediaType === "video" ? (
-                    <span
-                      className="notification-thumbnail notification-video-placeholder"
-                      aria-label="Video"
-                    >
-                      <Icon name="reels" size={18} />
-                    </span>
-                  ) : null)}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </>
+        <div className="activity-groups">{(["Today","This week","Earlier"] as const).map((label) => { const group = items.filter((item) => groupActivityDate(item.created_at) === label); if (!group.length) return null; return <section className="activity-group" key={label}><div className="activity-group-heading"><h2>{label}</h2><span>{group.length}</span></div><div className="notification-list activity-notification-list">{group.map((item,index) => { const actorName=item.actor?.display_name || "Someone"; const username=item.actor?.username || "user"; const href=notificationHref(item); const tone=activityTone(item.type); const thumbnailUrl=item.entity?.mediaPath ? supabase.storage.from("media").getPublicUrl(item.entity.mediaPath).data.publicUrl : ""; return <article className={"activity-notification-shell " + (!item.read_at ? "unread" : "")} key={item.id} style={{"--activity-delay":Math.min(index,9)*45+"ms"} as React.CSSProperties}><Link className="notification notification-link activity-notification" href={href}><span className={"activity-type-glow tone-"+tone.tone}><Icon name={tone.icon} size={18}/></span><AvatarImage src={item.actor ? avatarFor(item.actor) : initialsAvatar(actorName)} alt={actorName} size={80}/><div className="notification-copy"><p><b>@{username}</b> {notificationCopy(item)}</p><small>{formatRelativeTime(item.created_at)}</small></div>{!item.read_at && <i className="notification-unread-dot activity-pulse-dot" aria-label="Unread notification"/>}{item.entity && (thumbnailUrl ? <UserMediaImage src={thumbnailUrl} alt={item.entity.kind==="post"?"Post thumbnail":"Reel thumbnail"} className="notification-thumbnail" loading="lazy"/> : item.entity.mediaType==="video" ? <span className="notification-thumbnail notification-video-placeholder"><Icon name="reels" size={18}/></span> : null)}</Link><div className="activity-hover-actions"><Link href={href} className="activity-action-open"><Icon name="arrowUpRight" size={14}/> Open</Link>{item.actor?.username && <Link href={"/u/"+encodeURIComponent(item.actor.username)} className="activity-action-profile"><Icon name="userModern" size={14}/> Profile</Link>}</div></article>})}</div></section>})}</div>
   );
 }
