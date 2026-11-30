@@ -36,7 +36,6 @@ import {
 } from "../features/social/data/mutations";
 import {
   fetchExplorePosts,
-  fetchFeedPosts,
   fetchFeedPostsPage,
   fetchPeopleAndFollowing,
   fetchProfile,
@@ -391,7 +390,7 @@ export default function HomeClient({
     followingFeedLoadedRef.current = true;
   }
 
-  async function loadNextFeedPage() {
+  const loadNextFeedPage = useCallback(async () => {
     if (feedPageLoadingRef.current || !feedHasMore || !feedCursorRef.current || homeFeedMode !== "following") return;
     feedPageLoadingRef.current = true;
     setFeedLoadingMore(true);
@@ -410,7 +409,7 @@ export default function HomeClient({
       feedPageLoadingRef.current = false;
       setFeedLoadingMore(false);
     }
-  }
+  }, [supabase, initialProfile.id, feedHasMore, homeFeedMode]);
 
   useEffect(() => {
     if (screen !== "home" || homeFeedMode !== "following" || !feedHasMore) return;
@@ -421,7 +420,7 @@ export default function HomeClient({
     }, { rootMargin: "900px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [screen, homeFeedMode, feedHasMore, posts.length]);
+  }, [screen, homeFeedMode, feedHasMore, loadNextFeedPage]);
 
   async function loadProfileContent(force = true) {
     if (!force && profileContentLoadedRef.current) return;
