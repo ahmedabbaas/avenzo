@@ -16761,3 +16761,11 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *:before,html[
   .rich-messages-workspace .dm-channel-tabs a,
   .rich-messages-workspace .dm-channel-tabs button{font-size:10px;padding-inline:3px;}
 }
+
+/* Ensure the current chat theme cannot override the outgoing AVENZO lime bubble. */
+.rich-messages-workspace .dm-chat .dm-message-row.me .dm-bubble:not(.deleted){
+  background:linear-gradient(135deg,#b5ff35 0%,#78e600 48%,#42c900 100%) !important;
+  color:#111b05 !important;
+  border-color:rgba(185,255,83,.36) !important;
+  box-shadow:0 5px 18px rgba(105,205,0,.13) !important;
+}
