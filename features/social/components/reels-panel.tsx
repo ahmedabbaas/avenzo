@@ -23,6 +23,7 @@ import EmptyState from "./empty-state";
 import { ReelsSkeleton } from "./loading-skeletons";
 import Icon from "./icon";
 import { avatarFor, formatRelativeTime } from "../lib/profile";
+import "./reels-experience.css";
 
 function formatReelMetric(value: number) {
   if (value >= 1_000_000) {
@@ -66,6 +67,19 @@ export default function ReelsPanel({
   const [manualPaused, setManualPaused] = useState((!preferences.media_autoplay_videos || saveData));
   const [loadedIds, setLoadedIds] = useState<Set<string>>(new Set());
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
+  const [playbackFeedback, setPlaybackFeedback] = useState<"play" | "pause" | null>(null);
+  const [heartBurst, setHeartBurst] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const gestureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastVideoTapRef = useRef<{ time: number; x: number; y: number; reelId: string } | null>(null);
+  const playbackFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current);
+    if (playbackFeedbackTimerRef.current) clearTimeout(playbackFeedbackTimerRef.current);
+    if (heartBurstTimerRef.current) clearTimeout(heartBurstTimerRef.current);
+  }, []);
+
 
   const mediaUrl = useCallback(
     (path: string) =>
@@ -444,6 +458,54 @@ export default function ReelsPanel({
       setManualPaused(true);
     }
   }
+  
+  function showPlaybackFeedback(kind: "play" | "pause") {
+    setPlaybackFeedback(kind);
+    if (playbackFeedbackTimerRef.current) clearTimeout(playbackFeedbackTimerRef.current);
+    playbackFeedbackTimerRef.current = setTimeout(() => setPlaybackFeedback(null), 650);
+  }
+
+  function handleVideoPointerUp(
+    reel: Reel,
+    index: number,
+    event: React.PointerEvent<HTMLVideoElement>
+  ) {
+    if (index !== activeIndex || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const now = Date.now();
+    const prior = lastVideoTapRef.current;
+    const dx = prior ? event.clientX - prior.x : 0;
+    const dy = prior ? event.clientY - prior.y : 0;
+    const isDoubleTap = Boolean(prior && prior.reelId === reel.id && now - prior.time < 280 && Math.hypot(dx, dy) < 65);
+
+    if (isDoubleTap) {
+      if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current);
+      gestureTimerRef.current = null;
+      lastVideoTapRef.current = null;
+      const rect = event.currentTarget.getBoundingClientRect();
+      setHeartBurst({ id: reel.id, x: event.clientX - rect.left, y: event.clientY - rect.top });
+      if (heartBurstTimerRef.current) clearTimeout(heartBurstTimerRef.current);
+      heartBurstTimerRef.current = setTimeout(() => setHeartBurst(null), 850);
+      if (!reel.liked) void toggleLike(reel);
+      return;
+    }
+
+    lastVideoTapRef.current = { time: now, x: event.clientX, y: event.clientY, reelId: reel.id };
+    if (gestureTimerRef.current) clearTimeout(gestureTimerRef.current);
+    gestureTimerRef.current = setTimeout(() => {
+      const video = videoRefs.current.get(reel.id);
+      if (!video || index !== activeIndex) return;
+      const next = video.paused ? "play" : "pause";
+      togglePlayback(reel, index);
+      showPlaybackFeedback(next);
+      gestureTimerRef.current = null;
+    }, 280);
+  }
+
+  function updateVideoProgress(reelId: string, video: HTMLVideoElement) {
+    if (reelId !== displayedReels[activeIndex]?.id || !video.duration || !Number.isFinite(video.duration)) return;
+    setVideoProgress(Math.max(0, Math.min(100, video.currentTime / video.duration * 100)));
+  }
+
 
   function registerVideo(reelId: string, node: HTMLVideoElement | null) {
     if (node) {
@@ -574,7 +636,8 @@ export default function ReelsPanel({
                     loop
                     autoPlay={active && !manualPaused}
                     preload={active && !manualPaused && !saveData ? "auto" : "metadata"}
-                    onClick={() => togglePlayback(reel, index)}
+                    onPointerUp={(event) => handleVideoPointerUp(reel, index, event)}
+                    onTimeUpdate={(event) => updateVideoProgress(reel.id, event.currentTarget)}
                     onLoadedMetadata={(event) => {
                       if (index === activeIndex && !manualPaused) {
                         event.currentTarget.muted = muted;
@@ -659,6 +722,19 @@ export default function ReelsPanel({
                 )}
 
                 <div className="reel-gradient" />
+                {active && playbackFeedback && (
+                  <div className={"reel-play-feedback " + playbackFeedback} aria-hidden="true">
+                    <Icon name={playbackFeedback} size={34} />
+                  </div>
+                )}
+                {active && heartBurst?.id === reel.id && (
+                  <div className="reel-heart-burst" style={{ left: heartBurst.x, top: heartBurst.y }} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+                    </svg>
+                  </div>
+                )}
+
 
                 <div className="reel-overlay">
                   <div className="reel-overlay-copy">
@@ -724,6 +800,12 @@ export default function ReelsPanel({
 
                     {reel.title && <h2>{reel.title}</h2>}
                     {reel.caption && <p>{reel.caption}</p>}
+                    <div className={"reel-audio-label " + (active && !manualPaused ? "playing" : "")}>
+                      <span className="reel-audio-disc"><i /></span>
+                      <span className="reel-audio-name">Original audio</span>
+                      <span className="reel-audio-bars"><i /><i /><i /><i /></span>
+                    </div>
+
 
                     {(reel.hashtags.length > 0 || reel.mentions.length > 0) && (
                       <div className="reel-tags">
@@ -845,6 +927,11 @@ export default function ReelsPanel({
                     </button>
                   </div>
                 </div>
+                {active && (
+                  <div className="reel-progress-track" aria-label="Video progress">
+                    <span style={{ width: videoProgress + "%" }} />
+                  </div>
+                )}
 
                 {commentsOpen && (
                   <aside className="reel-comments-drawer">
