@@ -2180,10 +2180,6 @@ export default function HomeClient({
                 <Icon name="messages" size={18} />
                 <span><b>Groups</b><small>Shared rooms</small></span>
               </button>
-              <button type="button" onClick={() => router.push("/channels")}>
-                <Icon name="globe" size={18} />
-                <span><b>Channels</b><small>Broadcast spaces</small></span>
-              </button>
               <button type="button" onClick={() => router.push("/settings/close-friends")}>
                 <Icon name="heartModern" size={18} />
                 <span><b>Circle</b><small>Close friends</small></span>
