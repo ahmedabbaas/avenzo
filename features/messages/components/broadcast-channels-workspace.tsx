@@ -49,6 +49,7 @@ export default function BroadcastChannelsWorkspace({
   const [postBody, setPostBody] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const activeChannelId = active?.id || null;
@@ -74,19 +75,35 @@ export default function BroadcastChannelsWorkspace({
 
   useEffect(() => {
     let alive = true;
-    const timer = window.setTimeout(() => {
+    let deadline: number | null = null;
+    const startTimer = window.setTimeout(() => {
+      deadline = window.setTimeout(() => {
+        if (alive) {
+          setLoading(false);
+          setLoadFailed(true);
+          setNotice("Channel loading timed out. Please retry.");
+        }
+      }, 12000);
       void loadChannels()
+        .then(() => {
+          if (alive) setLoadFailed(false);
+        })
         .catch(() => {
-          if (alive) setNotice("Channels could not be loaded.");
+          if (alive) {
+            setLoadFailed(true);
+            setNotice("Channels could not be loaded. Please retry.");
+          }
         })
         .finally(() => {
+          if (deadline !== null) window.clearTimeout(deadline);
           if (alive) setLoading(false);
         });
     }, 0);
 
     return () => {
       alive = false;
-      window.clearTimeout(timer);
+      window.clearTimeout(startTimer);
+      if (deadline !== null) window.clearTimeout(deadline);
     };
   }, [loadChannels]);
 
@@ -270,15 +287,23 @@ export default function BroadcastChannelsWorkspace({
               <div className="group-empty-icon">
                 <Icon name="messages" size={24} />
               </div>
-              <h3>No channels yet</h3>
-              <p>Create AVENZO’s first real broadcast channel.</p>
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => setCreateOpen(true)}
-              >
-                Create Channel
-              </button>
+              <h3>{loadFailed ? "Channels unavailable" : "No channels yet"}</h3>
+              <p>{loadFailed ? "We could not reach the channel service. Try loading again." : "Create AVENZO’s first real broadcast channel."}</p>
+              {loadFailed ? (
+                <button type="button" className="btn small" disabled={busy} onClick={() => {
+                  setLoading(true);
+                  setLoadFailed(false);
+                  void loadChannels().then(() => setLoadFailed(false)).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
+                }}>Retry</button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  Create Channel
+                </button>
+              )}
             </div>
           ) : (
             channels.map((channel) => (
