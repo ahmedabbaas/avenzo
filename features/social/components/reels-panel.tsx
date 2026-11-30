@@ -61,6 +61,7 @@ export default function ReelsPanel({
   const [loading, setLoading] = useState(true);
   const [reelsHasMore, setReelsHasMore] = useState(false);
   const [reelsLoadingMore, setReelsLoadingMore] = useState(false);
+  const [reelsPageError, setReelsPageError] = useState("");
   const reelsPageLoadingRef = useRef(false);
   const [commentFor, setCommentFor] = useState<string | null>(null);
   const [comment, setComment] = useState("");
@@ -173,8 +174,9 @@ export default function ReelsPanel({
       });
       setSaved((current) => [...new Set([...current, ...result.savedReels])]);
       setReelsHasMore(result.reels.length === 32);
+      setReelsPageError("");
     } catch {
-      setNotice("More reels couldn’t load. Scroll back to retry.");
+      setReelsPageError("More Clips couldn’t load.");
     } finally {
       reelsPageLoadingRef.current = false;
       setReelsLoadingMore(false);
@@ -416,7 +418,8 @@ export default function ReelsPanel({
     try {
       await setReelLike(supabase, currentUser.id, reel.id, reel.liked);
     } catch {
-      await load();
+      setReels((current) => current.map((item) => item.id === reel.id ? { ...item, liked: reel.liked, likeCount: reel.likeCount } : item));
+      setNotice("Like update failed. It was reverted.");
     }
   }
 
@@ -439,7 +442,9 @@ export default function ReelsPanel({
     try {
       await setReelSaved(supabase, currentUser.id, reel.id, isSaved);
     } catch {
-      await load();
+      setSaved((current) => isSaved ? (current.includes(reel.id) ? current : [...current, reel.id]) : current.filter((id) => id !== reel.id));
+      setReels((current) => current.map((item) => item.id === reel.id ? { ...item, saveCount: reel.saveCount } : item));
+      setNotice("Save update failed. It was reverted.");
     }
   }
 
@@ -1010,7 +1015,8 @@ export default function ReelsPanel({
             );
           })}
         </div>
-        {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>}
+        {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>
+        {reelsPageError && <button type="button" className="reels-pagination-status" onClick={() => void loadMoreReels()}>{reelsPageError} Retry</button>}
         </>
       )}
 
