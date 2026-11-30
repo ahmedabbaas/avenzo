@@ -9,7 +9,6 @@ import type { Post, Profile, ProfileStats, Reel } from "../types";
 import ProfileHeader from "./profile-header";
 import UserMediaImage from "./user-media-image";
 import Icon from "./icon";
-import TaggedPostsGrid from "./tagged-posts-grid";
 import ProfileHighlightsRow from "./profile-highlights-row";
 import ProfileSavedGrid from "./profile-saved-grid";
 
@@ -38,7 +37,7 @@ export default function ProfileView({
 }) {
   const router = useRouter();
   const [tab, setTab] =
-    useState<"posts" | "reels" | "saved" | "tagged">("posts");
+    useState<"posts" | "reels" | "saved">("posts");
   const [shareLabel, setShareLabel] = useState("Share Profile");
   const [sharing, setSharing] = useState(false);
   const sharePendingRef = useRef(false);
@@ -97,7 +96,7 @@ export default function ProfileView({
 
   return (
     <div className="profile-page">
-      <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats}
+      <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats} verified={profile.verified}
         followersHref="/connections/followers" followingHref="/connections/following"
         onAddStory={onCreateStory}
         actions={<>
@@ -128,7 +127,7 @@ export default function ProfileView({
           aria-label="Reels"
         >
           <Icon name="filmModern" size={19} />
-          <span className="profile-tab-label">Reels</span>
+          <span className="profile-tab-label">Clips</span>
           <span className="profile-tab-count">{reels.length}</span>
         </button>
         <button type="button" aria-pressed={tab === "saved"}
@@ -139,14 +138,8 @@ export default function ProfileView({
           <Icon name="bookmarkModern" size={19} />
           <span className="profile-tab-label">Saved</span>
         </button>
-        <button type="button" aria-pressed={tab === "tagged"}
-          className={tab === "tagged" ? "active" : ""}
-          onClick={() => setTab("tagged")}
-          aria-label="Tagged"
-        >
-          <Icon name="userModern" size={19} />
-          <span className="profile-tab-label">Tagged</span>
-        </button>
+
+      <span className="profile-tabs-indicator" aria-hidden="true" style={{ transform: tab === "posts" ? "translateX(0%)" : tab === "reels" ? "translateX(100%)" : "translateX(200%)" }} />
       </div>
 
       {tab === "posts" ? (
@@ -243,16 +236,6 @@ export default function ProfileView({
           aria-label="Saved content"
         >
           <ProfileSavedGrid userId={profile.id} />
-        </section>
-      ) : (
-        <section className="profile-content-section" aria-labelledby="profile-tagged-title">
-          <div className="profile-section-head">
-            <div>
-              <div className="eyebrow">MENTIONS</div>
-              <h2 id="profile-tagged-title">Tagged</h2>
-            </div>
-          </div>
-          <TaggedPostsGrid username={profile.username} />
         </section>
       )}
     </div>
