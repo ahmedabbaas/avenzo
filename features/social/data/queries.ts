@@ -703,6 +703,25 @@ export async function fetchPostById(
   return posts[0] || null;
 }
 
+export async function fetchExplorePostsPage(
+  supabase: SupabaseClient,
+  userId: string,
+  cursor: FeedPageCursor | null = null,
+  pageSize = 36
+): Promise<FeedPostsPage> {
+  const size = Math.max(1, Math.min(pageSize, 50));
+  let query = supabase.from("posts").select("*").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(size + 1);
+  if (cursor) query = query.or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`);
+  const { data, error } = await query;
+  assertNoError(error);
+  const rows = (data || []) as PostRow[];
+  const hasMore = rows.length > size;
+  const visible = rows.slice(0, size);
+  const posts = visible.length ? await hydratePosts(supabase, userId, visible) : [];
+  const last = visible[visible.length - 1];
+  return { posts, hasMore, nextCursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null };
+}
+
 export async function fetchExplorePosts(
   supabase: SupabaseClient,
   userId: string
