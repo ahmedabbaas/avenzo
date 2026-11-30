@@ -1426,7 +1426,7 @@ export default function HomeClient({
               onClick={() => selectPrimaryScreen("home")}
               aria-label={brandName + " home"}
             >
-              AVENZO
+              {brandName}
             </button>
             <div className="avenzo-mobile-home-actions">
               <button
