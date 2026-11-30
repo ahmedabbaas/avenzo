@@ -99,6 +99,7 @@ export default function ActivityPanel({
     inviter?: Profile;
   }>>([]);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const [revealedActions, setRevealedActions] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -373,7 +374,7 @@ export default function ActivityPanel({
                     const tone = activityTone(item.type);
                     const thumbnailUrl = item.entity?.mediaPath ? supabase.storage.from("media").getPublicUrl(item.entity.mediaPath).data.publicUrl : "";
                     return (
-                      <article className={"activity-notification-shell " + (!item.read_at ? "unread" : "")} key={item.id} style={{ "--activity-delay": Math.min(index, 9) * 45 + "ms" } as React.CSSProperties}>
+                      <article className={"activity-notification-shell " + (revealedActions === item.id ? "actions-revealed " : "") + (!item.read_at ? "unread" : "")} key={item.id} style={{ "--activity-delay": Math.min(index, 9) * 45 + "ms" } as React.CSSProperties} onTouchStart={(event) => { event.currentTarget.dataset.startX = String(event.touches[0].clientX); }} onTouchEnd={(event) => { const start = Number(event.currentTarget.dataset.startX || 0); const delta = event.changedTouches[0].clientX - start; if (delta < -40) setRevealedActions(item.id); else if (delta > 40) setRevealedActions(null); }}>
                         <Link className="notification notification-link activity-notification" href={href}>
                           <span className={"activity-type-glow tone-" + tone.tone}><Icon name={tone.icon} size={18} /></span>
                           <AvatarImage src={item.actor ? avatarFor(item.actor) : initialsAvatar(actorName)} alt={actorName} size={80} />
