@@ -9,6 +9,8 @@ import "./avenzo-2.1.css";
 import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
 import NetworkStatus from "../components/network-status";
 import AuthenticatedRuntime from "../components/authenticated-runtime";
+import BrandConfigBootstrap from "../components/brand-config-bootstrap";
+import { createClient } from "../lib/supabase/server";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -16,30 +18,49 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-avenzo-ui",
 });
 
-export const metadata: Metadata = {
-  applicationName: "AVENZO",
-  title: {
-    default: "AVENZO — Connect. Share. Belong.",
-    template: "%s · AVENZO",
-  },
-  description:
-    "AVENZO is a private-first social platform for real people, posts and conversations.",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-    shortcut: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-    apple: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-  },
-  formatDetection: {
-    telephone: false,
-    email: false,
-    address: false,
-  },
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const fallbackName = "AVENZO";
+  const fallbackTagline = "Connect. Share. Belong.";
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("brand_config")
+      .select("app_name,tagline")
+      .eq("id", true)
+      .maybeSingle();
+    const appName = data?.app_name?.trim() || fallbackName;
+    const tagline = data?.tagline?.trim() || fallbackTagline;
+    return {
+      applicationName: appName,
+      title: {
+        default: `${appName} — ${tagline}`,
+        template: `%s · ${appName}`,
+      },
+      description: `${appName} is a private-first social platform for real people, posts and conversations. ${tagline}`,
+      manifest: "/manifest.webmanifest",
+      icons: {
+        icon: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
+        shortcut: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
+        apple: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
+      },
+      formatDetection: {
+        telephone: false,
+        email: false,
+        address: false,
+      },
+      robots: { index: false, follow: false },
+    };
+  } catch {
+    return {
+      applicationName: fallbackName,
+      title: { default: `${fallbackName} — ${fallbackTagline}`, template: `%s · ${fallbackName}` },
+      description: "AVENZO is a private-first social platform for real people, posts and conversations.",
+      manifest: "/manifest.webmanifest",
+      icons: { icon: [{ url: "/avenzo-logo-premium.png", type: "image/png" }] },
+      robots: { index: false, follow: false },
+    };
+  }
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,6 +80,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={jakarta.variable + " avenzo-next"}>
         <PreferencesBootstrap />
+        <BrandConfigBootstrap />
         <AuthenticatedRuntime />
         <NetworkStatus />
         <a className="skip-link" href="#main-content">
