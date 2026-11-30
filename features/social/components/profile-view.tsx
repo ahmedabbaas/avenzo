@@ -223,8 +223,8 @@ export default function ProfileView({
           ) : (
             <EmptyState
               icon="reels"
-              title="Create your first reel"
-              text="Your reels will appear here after you upload a real vertical video."
+              title="Create your first clip"
+              text="Your clips will appear here after you upload a real vertical video."
               action={onCreateReel}
               actionLabel="Create Reel"
             />
