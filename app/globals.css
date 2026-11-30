@@ -16912,3 +16912,10 @@ html body .profile-page .avz-profile-stats{margin-top:64px!important;}
 .activity-notification-shell.actions-revealed .activity-hover-actions{opacity:1;transform:translateY(-50%);pointer-events:auto;}
 .activity-mobile-action-toggle{display:none;position:absolute;right:8px;top:8px;width:28px;height:28px;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--muted);z-index:5;}
 @media(max-width:760px){.activity-mobile-action-toggle{display:grid}.activity-notification-shell.actions-revealed .activity-notification{padding-right:100px!important}.activity-notification-shell.actions-revealed .activity-hover-actions{right:8px;}}
+
+/* Activity notification cards use a true flex row, not the legacy 4-column grid */
+.activity-notification{display:flex!important;align-items:center!important;justify-content:flex-start!important;}
+.activity-notification .notification-copy{flex:1 1 auto!important;text-align:left!important;margin:0!important;}
+.activity-notification .notification-copy p{text-align:left!important;}
+.activity-notification .activity-type-glow{flex:0 0 34px!important;}
+@media(max-width:760px){.activity-notification .activity-type-glow{flex-basis:28px!important;}}
