@@ -59,6 +59,9 @@ export default function ReelsPanel({
     "for-you" | "following" | "trending" | "music" | "gaming" | "travel"
   >("for-you");
   const [loading, setLoading] = useState(true);
+  const [reelsHasMore, setReelsHasMore] = useState(false);
+  const [reelsLoadingMore, setReelsLoadingMore] = useState(false);
+  const reelsPageLoadingRef = useRef(false);
   const [commentFor, setCommentFor] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [notice, setNotice] = useState("");
@@ -134,9 +137,10 @@ export default function ReelsPanel({
 
   const load = useCallback(async () => {
     try {
-      const result = await fetchReels(supabase, currentUser.id, { limit: 32, preferCache: true });
+      const result = await fetchReels(supabase, currentUser.id, { limit: 32, offset: 0, preferCache: true });
       setReels(result.reels);
       setSaved(result.savedReels);
+      setReelsHasMore(result.reels.length === 32);
       setNotice("");
       lastLoadAtRef.current = Date.now();
       setLoading(false);
@@ -157,7 +161,7 @@ export default function ReelsPanel({
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  useEffect(() => {
+function () { [native code] }  useEffect(() => {
     const handleFocus = () => {
       if (Date.now() - lastLoadAtRef.current > 60_000) {
         void load();
