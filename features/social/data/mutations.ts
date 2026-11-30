@@ -7,6 +7,7 @@ import {
   validateVerticalReelDimensions,
 } from "../lib/upload-validation";
 import type { Message, Post, Reel } from "../types";
+import { invalidateFeedPageCache, invalidateReelsCache } from "./queries";
 
 export type CreateMode = "post" | "reel" | "story";
 
@@ -563,6 +564,8 @@ export async function setPostLike(
         .insert({ post_id: postId, user_id: userId });
 
   assertNoError(result.error);
+  invalidateFeedPageCache();
+  invalidateReelsCache();
 }
 
 export async function setPostSaved(
@@ -582,6 +585,8 @@ export async function setPostSaved(
         .insert({ post_id: postId, user_id: userId });
 
   assertNoError(result.error);
+  invalidateFeedPageCache();
+  invalidateReelsCache();
 }
 
 export async function createPostComment(
@@ -687,6 +692,8 @@ export async function setReelLike(
         .insert({ reel_id: reelId, user_id: userId });
 
   assertNoError(result.error);
+  invalidateFeedPageCache();
+  invalidateReelsCache();
 }
 
 export async function setReelSaved(
@@ -706,6 +713,8 @@ export async function setReelSaved(
         .insert({ reel_id: reelId, user_id: userId });
 
   assertNoError(result.error);
+  invalidateFeedPageCache();
+  invalidateReelsCache();
 }
 
 export async function createReelComment(
