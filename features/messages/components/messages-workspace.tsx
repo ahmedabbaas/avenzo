@@ -1897,12 +1897,6 @@ export default function MessagesWorkspace({
           </button>
         </div>
 
-        <div className="dm-channel-tabs" role="tablist" aria-label="Messaging spaces">
-          <button type="button" role="tab" aria-selected="true" className="active"><span className="dm-channel-tab-icon"><Icon name="messagesModern" size={16} /></span>Direct</button>
-          <Link role="tab" aria-selected="false" href="/messages/groups"><span className="dm-channel-tab-icon"><Icon name="messagesModern" size={16} /></span>Groups</Link>
-          <Link role="tab" aria-selected="false" href="/channels"><span className="dm-channel-tab-icon"><Icon name="activity" size={16} /></span>Channels</Link>
-          <Link role="tab" aria-selected="false" href="/messages/groups" title="Open group chats (Circle spaces are not implemented yet)"><span className="dm-channel-tab-icon"><Icon name="userModern" size={16} /></span>Circle</Link>
-        </div>
         <div className="dm-sidebar-head">
           <div><h1>Messages</h1><p className="dm-account-label">@{currentUser.username}</p></div>
           <button type="button" className="icon-button dm-compose-button" onClick={() => setNewMessageOpen(true)} aria-label="New message"><Icon name="edit" size={23} /></button>
