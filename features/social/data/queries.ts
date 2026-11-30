@@ -80,7 +80,7 @@ function assertNoError(error: unknown) {
   if (error) throw error;
 }
 
-type ReelFetchOptions = { authorId?: string; limit?: number; ids?: string[]; preferCache?: boolean };
+type ReelFetchOptions = { authorId?: string; limit?: number; offset?: number; ids?: string[]; preferCache?: boolean };
 type ReelFetchResult = { reels: Reel[]; savedReels: string[] };
 const reelsCache = new Map<string, { result: ReelFetchResult; savedAt: number }>();
 const reelsRequests = new Map<string, Promise<ReelFetchResult>>();
@@ -734,9 +734,11 @@ async function fetchReelsUncached(
     query = query.in("id", options.ids);
   }
 
+  const limit = Math.max(1, Math.min(options?.limit || 32, 60));
+  const offset = Math.max(0, options?.offset || 0);
   const { data, error } = await query
     .order("created_at", { ascending: false })
-    .limit(options?.limit || 32);
+    .range(offset, offset + limit - 1);
 
   assertNoError(error);
 
@@ -870,6 +872,52 @@ async function fetchReelsUncached(
       (row: { reel_id: string }) => row.reel_id
     ),
   };
+}
+
+export type FeedPageCursor = { created_at: string; id: string };
+export type FeedPostsPage = { posts: Post[]; hasMore: boolean; nextCursor: FeedPageCursor | null };
+
+export async function fetchFeedPostsPage(
+  supabase: SupabaseClient,
+  userId: string,
+  cursor: FeedPageCursor | null = null,
+  pageSize = 36
+): Promise<FeedPostsPage> {
+  const size = Math.max(1, Math.min(pageSize, 50));
+  const { data: followRows, error: followError } = await supabase
+    .from("follows").select("following_id").eq("follower_id", userId);
+  assertNoError(followError);
+  const feedAuthors = [userId, ...(followRows || []).map((row: { following_id: string }) => row.following_id)];
+  const cursorFilter = cursor
+    ? `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
+    : null;
+  const [authoredResult, collabResult] = await Promise.all([
+    (() => {
+      let query = supabase.from("posts").select("*").in("author_id", feedAuthors).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(size + 1);
+      if (cursorFilter) query = query.or(cursorFilter);
+      return query;
+    })(),
+    supabase.from("post_collaborators").select("post_id").in("user_id", feedAuthors).eq("status", "accepted"),
+  ]);
+  assertNoError(authoredResult.error);
+  assertNoError(collabResult.error);
+  const collabIds = (collabResult.data || []).map((row: { post_id: string }) => row.post_id);
+  let collabPosts: PostRow[] = [];
+  if (collabIds.length) {
+    let query = supabase.from("posts").select("*").in("id", collabIds).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(size + 1);
+    if (cursorFilter) query = query.or(cursorFilter);
+    const result = await query;
+    assertNoError(result.error);
+    collabPosts = (result.data || []) as PostRow[];
+  }
+  const unique = new Map<string, PostRow>();
+  for (const row of [...((authoredResult.data || []) as PostRow[]), ...collabPosts]) unique.set(row.id, row);
+  const ordered = [...unique.values()].sort((a,b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+  const hasMore = ordered.length > size;
+  const visible = ordered.slice(0, size);
+  const hydrated = visible.length ? await hydratePosts(supabase, userId, visible) : [];
+  const last = visible[visible.length - 1];
+  return { posts: hydrated, hasMore, nextCursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null };
 }
 
 export async function fetchReels(
