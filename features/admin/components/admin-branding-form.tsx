@@ -12,6 +12,8 @@ type BrandConfig = {
   updated_at: string | null;
 };
 
+const BRAND_BUCKET_PREFIX = "https://ltlxynrssgpqgzbdpliv.supabase.co/storage/v1/object/public/brand-assets/";
+
 export default function AdminBrandingForm({ initialBrand }: { initialBrand: BrandConfig }) {
   const supabase = useMemo(() => createClient(), []);
   const [form, setForm] = useState({
@@ -22,12 +24,49 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
     icons_text: JSON.stringify(initialBrand.icons || {}, null, 2),
   });
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
 
   function patch<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
     setMessage("");
+    setSuccess(false);
+  }
+
+  async function uploadLogo(file?: File) {
+    if (!file) return;
+    setMessage("");
+    setSuccess(false);
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setMessage("PNG, JPG, ya WebP logo select karein.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Logo maximum 5 MB ho sakta hai.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+      const path = `logo/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from("brand-assets").upload(path, file, {
+        contentType: file.type,
+        cacheControl: "3600",
+        upsert: false,
+      });
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+      const { data } = supabase.storage.from("brand-assets").getPublicUrl(path);
+      patch("logo_url", data.publicUrl);
+      setMessage("Logo upload ho gaya. Save changes press karke configuration publish karein.");
+    } catch {
+      setMessage("Logo upload failed. Network ya storage error.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function save() {
@@ -45,15 +84,15 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
       setMessage("Accent color valid hex format (#RRGGBB) mein dein.");
       return;
     }
-    if (!(form.logo_url.startsWith("/") || form.logo_url.startsWith("https://"))) {
-      setMessage("Logo URL relative path ya HTTPS URL hona chahiye.");
+    if (!(form.logo_url.startsWith("/") && !form.logo_url.startsWith("//") || form.logo_url.startsWith(BRAND_BUCKET_PREFIX))) {
+      setMessage("Logo local public path ya brand-assets storage upload hona chahiye.");
       return;
     }
     let icons: Record<string, unknown>;
     try {
       const parsed = JSON.parse(form.icons_text || "{}");
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("Icons config object hona chahiye.");
+        throw new Error("Icons configuration JSON object hona chahiye.");
       }
       if (new TextEncoder().encode(JSON.stringify(parsed)).length > 12000) {
         throw new Error("Icons config 12 KB limit se chhota rakhein.");
@@ -66,6 +105,11 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
 
     setBusy(true);
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setMessage("Session expired. Admin sign-in dobara karein.");
+        return;
+      }
       const { data, error } = await supabase
         .from("brand_config")
         .update({
@@ -74,7 +118,7 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
           accent_color: form.accent_color.toUpperCase(),
           logo_url: form.logo_url.trim(),
           icons,
-          updated_by: (await supabase.auth.getUser()).data.user?.id || null,
+          updated_by: user.id,
           updated_at: new Date().toISOString(),
         })
         .eq("id", true)
@@ -86,7 +130,7 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
         return;
       }
       setSuccess(true);
-      setMessage("Brand configuration database mein save ho gayi.");
+      setMessage("Brand configuration database mein save ho gayi. App branding refresh hone par apply hogi.");
     } catch {
       setMessage("Save failed. Network ya database error.");
     } finally {
@@ -100,7 +144,7 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
         <div>
           <p className="avz-admin-kicker">BRAND CONFIGURATION</p>
           <h2>Identity editor</h2>
-          <p className="avz-admin-description">Live singleton configuration. Save uses the authenticated session and admin-only database policy.</p>
+          <p className="avz-admin-description">Live singleton configuration. Save uses your authenticated session and admin-only database policy.</p>
         </div>
         <span className="avz-admin-live-chip">DATABASE</span>
       </div>
@@ -126,15 +170,20 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
         <label className="avz-admin-field">
           <span>Accent color</span>
           <div className="avz-admin-color-row">
-            <input type="color" value={form.accent_color} onChange={(e) => patch("accent_color", e.target.value)} />
+            <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(form.accent_color) ? form.accent_color : "#c9f34e"} onChange={(e) => patch("accent_color", e.target.value)} />
             <input value={form.accent_color} maxLength={7} onChange={(e) => patch("accent_color", e.target.value)} />
           </div>
         </label>
         <label className="avz-admin-field">
-          <span>Logo source</span>
-          <input value={form.logo_url} onChange={(e) => patch("logo_url", e.target.value)} placeholder="/logo.png or https://..." />
-          <small>Secure HTTPS or local public path.</small>
+          <span>Logo path / storage URL</span>
+          <input value={form.logo_url} onChange={(e) => patch("logo_url", e.target.value)} placeholder="/logo.png or uploaded brand asset" />
+          <small>Local public path or uploaded asset in brand-assets storage.</small>
         </label>
+        <div className="avz-admin-field avz-admin-field-wide">
+          <span>Upload logo (PNG / JPG / WebP, max 5 MB)</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(e) => void uploadLogo(e.target.files?.[0])} />
+          <small>{uploading ? "Uploading logo…" : "Admin-only storage policy. Upload first, then Save changes."}</small>
+        </div>
         <label className="avz-admin-field avz-admin-field-wide">
           <span>Icon configuration (JSON object)</span>
           <textarea rows={7} spellCheck={false} value={form.icons_text} onChange={(e) => patch("icons_text", e.target.value)} />
@@ -143,7 +192,7 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
       </div>
       <div className="avz-admin-save-row">
         <p className={success ? "avz-admin-message success" : "avz-admin-message"} role="status">{message || "Changes stay unsaved until you press Save."}</p>
-        <button className="avz-admin-save" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+        <button className="avz-admin-save" onClick={save} disabled={busy || uploading}>{busy ? "Saving…" : "Save changes"}</button>
       </div>
       <div className="avz-admin-footnote">Last stored update: {initialBrand.updated_at ? new Date(initialBrand.updated_at).toLocaleString() : "unknown"}</div>
     </div>
