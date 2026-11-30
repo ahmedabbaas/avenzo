@@ -16683,3 +16683,61 @@ input,textarea{transition:border-color .2s ease,box-shadow .2s ease,background .
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *:before,html[data-reduce-motion="true"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* AVENZO Messages polish: channel tabs, iMessage-style bubbles and motion */
+.rich-messages-workspace .dm-channel-tabs{
+  display:flex;align-items:stretch;gap:5px;margin:0 14px 14px;padding:5px;
+  border:1px solid var(--dm-premium-border);border-radius:16px;
+  background:color-mix(in srgb,var(--dm-surface) 86%,var(--dm-premium-soft));
+  overflow-x:auto;scrollbar-width:none;
+}
+.rich-messages-workspace .dm-channel-tabs::-webkit-scrollbar{display:none}
+.rich-messages-workspace .dm-channel-tabs a,
+.rich-messages-workspace .dm-channel-tabs button{
+  flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:37px;padding:0 10px;border:0;border-radius:11px;
+  color:var(--dm-muted);background:transparent;text-decoration:none;
+  font-size:11px;font-weight:760;white-space:nowrap;
+  transition:color .2s ease,background .22s ease,transform .18s ease,box-shadow .22s ease;
+}
+.rich-messages-workspace .dm-channel-tabs a:hover,
+.rich-messages-workspace .dm-channel-tabs button:not(:disabled):hover{background:var(--dm-premium-hover);color:var(--dm-text);transform:translateY(-1px)}
+.rich-messages-workspace .dm-channel-tabs .active{color:var(--dm-surface);background:var(--dm-text);box-shadow:0 5px 15px rgba(0,0,0,.12)}
+.rich-messages-workspace .dm-channel-tabs button:disabled{opacity:.48;cursor:not-allowed}
+.rich-messages-workspace .dm-channel-tab-icon{display:grid;place-items:center}
+.rich-messages-workspace .dm-conversation-list .dm-conversation,
+.rich-messages-workspace .dm-mobile-conversation-list .dm-mobile-conversation{
+  transition:background .2s ease,border-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease;
+}
+.rich-messages-workspace .dm-conversation-list .dm-conversation:hover,
+.rich-messages-workspace .dm-mobile-conversation-list .dm-mobile-conversation:hover{
+  transform:translateX(2px);box-shadow:0 5px 20px rgba(0,0,0,.07);
+}
+.rich-messages-workspace .dm-message-row{animation:avenzo-message-enter .24s cubic-bezier(.2,.8,.25,1) both}
+@keyframes avenzo-message-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.rich-messages-workspace .dm-message-row.me .dm-bubble{
+  background:linear-gradient(135deg,var(--dm-out-start),var(--dm-out-end));
+  box-shadow:0 5px 18px color-mix(in srgb,var(--dm-out-start) 17%,transparent);
+}
+.rich-messages-workspace .dm-message-row.them .dm-bubble{box-shadow:0 3px 12px rgba(0,0,0,.04)}
+.rich-messages-workspace .dm-conversation-avatar i,
+.rich-messages-workspace .dm-mobile-conversation-avatar i,
+.rich-messages-workspace .dm-details-profile i{
+  animation:avenzo-online-pulse 2.2s ease-in-out infinite;
+}
+@keyframes avenzo-online-pulse{0%,100%{box-shadow:0 0 0 0 rgba(75,210,125,.38)}50%{box-shadow:0 0 0 5px rgba(75,210,125,0)}}
+.rich-messages-workspace .dm-typing{animation:avenzo-typing-in .22s ease both}
+@keyframes avenzo-typing-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.rich-messages-workspace .dm-typing span,
+.rich-messages-workspace .dm-typing i{animation:avenzo-typing-dots 1.2s ease-in-out infinite}
+.rich-messages-workspace .dm-typing span:nth-child(2),
+.rich-messages-workspace .dm-typing i:nth-child(2){animation-delay:.15s}
+.rich-messages-workspace .dm-typing span:nth-child(3),
+.rich-messages-workspace .dm-typing i:nth-child(3){animation-delay:.3s}
+@keyframes avenzo-typing-dots{0%,60%,100%{opacity:.38;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.rich-messages-workspace .dm-reactions button{transition:transform .18s ease,background .18s ease}
+.rich-messages-workspace .dm-reactions button:hover{transform:translateY(-2px) scale(1.08)}
+.rich-messages-workspace .dm-reaction-picker{animation:avenzo-reaction-pop .18s cubic-bezier(.2,.8,.2,1) both}
+@keyframes avenzo-reaction-pop{from{opacity:0;transform:translateY(5px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:820px){.rich-messages-workspace .dm-channel-tabs{margin:0 12px 10px;gap:3px;padding:4px}.rich-messages-workspace .dm-channel-tabs a,.rich-messages-workspace .dm-channel-tabs button{padding:0 8px;min-height:34px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.rich-messages-workspace .dm-message-row,.rich-messages-workspace .dm-typing,.rich-messages-workspace .dm-conversation-list .dm-conversation,.rich-messages-workspace .dm-mobile-conversation-list .dm-mobile-conversation,.rich-messages-workspace .dm-channel-tabs a,.rich-messages-workspace .dm-channel-tabs button{animation:none!important;transition:none!important}}
