@@ -36,6 +36,7 @@ import {
 } from "../features/social/data/mutations";
 import {
   fetchExplorePosts,
+  fetchExplorePostsPage,
   fetchFeedPostsPage,
   fetchPeopleAndFollowing,
   fetchProfile,
@@ -208,6 +209,8 @@ export default function HomeClient({
   const reelsLoadedRef = useRef(false);
   const followingFeedLoadedRef = useRef(false);
   const feedCursorRef = useRef<{ created_at: string; id: string } | null>(null);
+  const exploreFeedCursorRef = useRef<{ created_at: string; id: string } | null>(null);
+  const [exploreFeedHasMore, setExploreFeedHasMore] = useState(false);
   const feedPageLoadingRef = useRef(false);
   const feedSentinelRef = useRef<HTMLDivElement | null>(null);
   const [feedHasMore, setFeedHasMore] = useState(false);
@@ -391,12 +394,12 @@ export default function HomeClient({
   }
 
   const loadNextFeedPage = useCallback(async () => {
-    if (feedPageLoadingRef.current || !feedHasMore || !feedCursorRef.current || homeFeedMode !== "following") return;
+    const isFollowing = homeFeedMode === "following";\n    const hasMore = isFollowing ? feedHasMore : exploreFeedHasMore;\n    const cursor = isFollowing ? feedCursorRef.current : exploreFeedCursorRef.current;\n    if (feedPageLoadingRef.current || !hasMore || !cursor) return;
     feedPageLoadingRef.current = true;
     setFeedLoadingMore(true);
     setFeedPageError("");
     try {
-      const page = await fetchFeedPostsPage(supabase, initialProfile.id, feedCursorRef.current, 36);
+      const page = isFollowing\n        ? await fetchFeedPostsPage(supabase, initialProfile.id, cursor, 36)\n        : await fetchExplorePostsPage(supabase, initialProfile.id, cursor, 36);
       setPosts((current) => {
         const existing = new Set(current.map((post) => post.id));
         return [...current, ...page.posts.filter((post) => !existing.has(post.id))];
@@ -409,10 +412,10 @@ export default function HomeClient({
       feedPageLoadingRef.current = false;
       setFeedLoadingMore(false);
     }
-  }, [supabase, initialProfile.id, feedHasMore, homeFeedMode]);
+  }, [supabase, initialProfile.id, feedHasMore, exploreFeedHasMore, homeFeedMode]);
 
   useEffect(() => {
-    if (screen !== "home" || homeFeedMode !== "following" || !feedHasMore) return;
+    if (screen !== "home" || !(homeFeedMode === "following" ? feedHasMore : exploreFeedHasMore)) return;
     const target = feedSentinelRef.current;
     if (!target || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => {
@@ -420,7 +423,7 @@ export default function HomeClient({
     }, { rootMargin: "900px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [screen, homeFeedMode, feedHasMore, loadNextFeedPage]);
+  }, [screen, homeFeedMode, feedHasMore, exploreFeedHasMore, loadNextFeedPage]);
 
   async function loadProfileContent(force = true) {
     if (!force && profileContentLoadedRef.current) return;
@@ -450,8 +453,10 @@ export default function HomeClient({
   async function loadExplorePosts(force = true) {
     if (!force && explorePostsLoadedRef.current) return;
     if (explorePostsLoadRef.current) return explorePostsLoadRef.current;
-    const request = fetchExplorePosts(supabase, initialProfile.id).then((nextPosts) => {
-      setExplorePosts(nextPosts);
+    const request = fetchExplorePostsPage(supabase, initialProfile.id, null, 36).then((page) => {
+      setExplorePosts(page.posts);
+      exploreFeedCursorRef.current = page.nextCursor;
+      setExploreFeedHasMore(page.hasMore);
       explorePostsLoadedRef.current = true;
     }).finally(() => { explorePostsLoadRef.current = null; });
     explorePostsLoadRef.current = request;
@@ -1894,9 +1899,9 @@ export default function HomeClient({
                       commentAvatarUrl={avatarFor(profile)}
                     />
                   ))}
-                  {homeFeedMode === "following" && feedHasMore && <div ref={feedSentinelRef} className="feed-pagination-sentinel" aria-hidden="true" />}
-                  {homeFeedMode === "following" && feedLoadingMore && <div className="feed-pagination-status" role="status">Loading more posts…</div>}
-                  {homeFeedMode === "following" && feedPageError && <button type="button" className="feed-pagination-retry" onClick={() => void loadNextFeedPage()}>{feedPageError}</button>}
+                  {(homeFeedMode === "following" ? feedHasMore : exploreFeedHasMore) && <div ref={feedSentinelRef} className="feed-pagination-sentinel" aria-hidden="true" />}
+                  {feedLoadingMore && <div className="feed-pagination-status" role="status">Loading more posts…</div>}
+                  {feedPageError && <button type="button" className="feed-pagination-retry" onClick={() => void loadNextFeedPage()}>{feedPageError}</button>}
                 </div>
               )}
             </>
