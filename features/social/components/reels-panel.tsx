@@ -1009,6 +1009,7 @@ export default function ReelsPanel({
             );
           })}
         </div>
+        {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>}
       )}
 
       <MobileBottomNav
