@@ -139,7 +139,7 @@ export default function ProfileView({
           <span className="profile-tab-label">Saved</span>
         </button>
 
-      <span className="profile-tabs-indicator" aria-hidden="true" style={{ left: tab === "posts" ? "4px" : tab === "reels" ? "calc(33.333333% + 1.333333px)" : "calc(66.666667% - 1.333333px)", transform: "none" }} />
+      <span className="profile-tabs-indicator" aria-hidden="true" style={{ transform: tab === "posts" ? "translateX(0%)" : tab === "reels" ? "translateX(100%)" : "translateX(200%)" }} />
       </div>
 
       {tab === "posts" ? (
