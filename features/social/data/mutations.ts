@@ -57,6 +57,7 @@ async function uploadObjectWithProgress({
     const { error } = await supabase.storage.from("media").upload(path, file, {
       upsert: false,
       contentType: file.type,
+      cacheControl: "31536000",
     });
     assertNoError(error);
     onProgress?.(100);
@@ -89,6 +90,7 @@ async function uploadObjectWithProgress({
     );
     request.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     request.setRequestHeader("x-upsert", "false");
+    request.setRequestHeader("Cache-Control", "max-age=31536000");
     request.setRequestHeader(
       "Content-Type",
       file.type || "application/octet-stream"
