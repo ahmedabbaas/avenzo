@@ -35,7 +35,6 @@ import {
   updatePostCaption,
 } from "../features/social/data/mutations";
 import {
-  fetchExplorePosts,
   fetchExplorePostsPage,
   fetchFeedPostsPage,
   fetchPeopleAndFollowing,
