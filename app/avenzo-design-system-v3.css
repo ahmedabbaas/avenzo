@@ -154,3 +154,9 @@ body{font-family:var(--avz-font)}
 .avz-profile-avatar-ring{position:relative;background:transparent;isolation:isolate;animation:none!important;}
 .avz-profile-avatar-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#baff42,#5bc91a,#e1ff87,#83e12c,#baff42);animation:avz-avatar-ring-rotate 8s linear infinite;z-index:-1;}
 .avz-profile-avatar-ring>img,.avz-profile-avatar-ring>div{position:relative;z-index:1;background:var(--panel);}
+
+
+/* Keep avatar upright while only the ring's gradient rotates */
+.avz-profile-avatar-ring{position:relative;background:transparent;isolation:isolate;animation:none!important;}
+.avz-profile-avatar-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#baff42,#5bc91a,#e1ff87,#83e12c,#baff42);animation:avz-avatar-ring-rotate 8s linear infinite;z-index:-1;}
+.avz-profile-avatar-ring>img,.avz-profile-avatar-ring>div{position:relative;z-index:1;background:var(--panel);}
