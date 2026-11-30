@@ -161,7 +161,31 @@ export default function ReelsPanel({
     return () => window.clearTimeout(timer);
   }, [load]);
 
-function () { [native code] }  useEffect(() => {
+  const loadMoreReels = useCallback(async () => {
+    if (reelsPageLoadingRef.current || !reelsHasMore) return;
+    reelsPageLoadingRef.current = true;
+    setReelsLoadingMore(true);
+    try {
+      const result = await fetchReels(supabase, currentUser.id, { limit: 32, offset: reels.length });
+      setReels((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...result.reels.filter((item) => !seen.has(item.id))];
+      });
+      setSaved((current) => [...new Set([...current, ...result.savedReels])]);
+      setReelsHasMore(result.reels.length === 32);
+    } catch {
+      setNotice("More reels couldn’t load. Scroll back to retry.");
+    } finally {
+      reelsPageLoadingRef.current = false;
+      setReelsLoadingMore(false);
+    }
+  }, [supabase, currentUser.id, reels.length, reelsHasMore]);
+
+  useEffect(() => {
+    if (activeIndex >= displayedReels.length - 3 && reelsHasMore) void loadMoreReels();
+  }, [activeIndex, displayedReels.length, reelsHasMore, loadMoreReels]);
+
+  useEffect(() => {
     const handleFocus = () => {
       if (Date.now() - lastLoadAtRef.current > 60_000) {
         void load();
