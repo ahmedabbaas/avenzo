@@ -1015,7 +1015,7 @@ export default function ReelsPanel({
             );
           })}
         </div>
-        {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>
+        {reelsLoadingMore && <div className="reels-pagination-status" role="status">Loading more Clips…</div>}
         {reelsPageError && <button type="button" className="reels-pagination-status" onClick={() => void loadMoreReels()}>{reelsPageError} Retry</button>}
         </>
       )}
