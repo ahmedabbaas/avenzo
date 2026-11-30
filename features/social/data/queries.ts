@@ -85,6 +85,10 @@ type ReelFetchResult = { reels: Reel[]; savedReels: string[] };
 const reelsCache = new Map<string, { result: ReelFetchResult; savedAt: number }>();
 const reelsRequests = new Map<string, Promise<ReelFetchResult>>();
 
+export function invalidateReelsCache() {
+  reelsCache.clear();
+}
+
 export async function fetchProfile(
   supabase: SupabaseClient,
   userId: string
