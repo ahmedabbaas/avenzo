@@ -124,7 +124,7 @@ export default function ProfileView({
         <button type="button" aria-pressed={tab === "reels"}
           className={tab === "reels" ? "active" : ""}
           onClick={() => setTab("reels")}
-          aria-label="Reels"
+          aria-label="Clips"
         >
           <Icon name="filmModern" size={19} />
           <span className="profile-tab-label">Clips</span>
@@ -185,7 +185,7 @@ export default function ProfileView({
           <div className="profile-section-head">
             <div>
               <div className="eyebrow">VIDEO</div>
-              <h2 id="profile-reels-title">Reels</h2>
+              <h2 id="profile-reels-title">Clips</h2>
             </div>
             <span className="profile-section-count">{reels.length}</span>
           </div>
