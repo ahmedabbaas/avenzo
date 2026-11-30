@@ -16875,3 +16875,8 @@ html body .profile-content-tabs{display:grid!important;grid-template-columns:rep
 html body .profile-content-tabs>button{grid-column:auto!important;min-width:0!important;width:100%!important;z-index:2!important;position:relative!important;}
 html body .profile-content-tabs .profile-tabs-indicator{left:4px!important;top:4px!important;bottom:4px!important;width:calc((100% - 8px)/3)!important;z-index:1!important;border-radius:10px!important;}
 html body .profile-content-tabs>button.active{background:transparent!important;box-shadow:none!important;}
+
+/* Single active profile tab highlight: no legacy underline */
+html body .profile-content-tabs>button.active{box-shadow:none!important;border-bottom:0!important;}
+html body .profile-content-tabs>button.active:after,html body .profile-content-tabs>button.active:before{content:none!important;display:none!important;}
+html body .profile-content-tabs .profile-tabs-indicator{transform:none!important;transition:left .32s cubic-bezier(.2,.8,.2,1)!important;}
