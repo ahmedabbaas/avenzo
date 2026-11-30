@@ -26,7 +26,7 @@ export default function BrandLogo({
       .then(({ data }) => {
         if (!cancelled && data?.logo_url) setLogoUrl(data.logo_url);
       })
-      .catch(() => {});
+      .then(undefined, () => {});
     return () => {
       cancelled = true;
     };
