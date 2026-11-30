@@ -16853,3 +16853,8 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *:before,html[
 .profile-saved-grid .profile-saved-tile:hover:after,.profile-saved-grid .profile-saved-tile:focus-visible:after{opacity:1;transform:translateY(0);}
 @media(max-width:820px){.profile-page .avz-profile-header{padding-top:120px}.avz-profile-cover{height:155px}.avz-profile-avatar-ring{padding:4px}.profile-saved-grid{gap:5px;grid-auto-rows:6px}.profile-saved-grid .profile-saved-tile{grid-row:span 28;border-radius:7px}.profile-saved-grid .profile-saved-tile:nth-child(5n+2){grid-row:span 33}.profile-saved-grid .profile-saved-tile:nth-child(5n+4){grid-row:span 24}}
 @media(prefers-reduced-motion:reduce){.profile-page .profile-grid:after,.profile-page .profile-grid>*:after,.profile-saved-grid .profile-saved-tile:after{transition:none!important}}
+
+/* Keep avatar upright while only the ring's gradient rotates */
+.avz-profile-avatar-ring{position:relative;background:transparent;isolation:isolate;animation:none!important;}
+.avz-profile-avatar-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#baff42,#5bc91a,#e1ff87,#83e12c,#baff42);animation:avz-avatar-ring-rotate 8s linear infinite;z-index:-1;}
+.avz-profile-avatar-ring>img,.avz-profile-avatar-ring>div{position:relative;z-index:1;background:var(--panel);}
