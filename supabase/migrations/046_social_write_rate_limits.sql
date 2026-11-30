@@ -25,7 +25,7 @@ begin
     else new.user_id
   end;
 
-  if actor_id is null or actor_id <> auth.uid() then
+  if actor_id is null or auth.uid() is null or actor_id <> auth.uid() then
     raise exception using errcode = '42501', message = 'AUTH_REQUIRED';
   end if;
 
