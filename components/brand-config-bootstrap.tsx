@@ -36,7 +36,7 @@ export default function BrandConfigBootstrap() {
         root.dataset.brandName = data.app_name || "AVENZO";
         root.dataset.brandTagline = data.tagline || "Connect. Share. Belong.";
       })
-      .catch(() => {});
+      .then(undefined, () => {});
 
     return () => {
       cancelled = true;
