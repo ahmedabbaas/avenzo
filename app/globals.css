@@ -16882,6 +16882,6 @@ html body .profile-content-tabs>button.active:after,html body .profile-content-t
 html body .profile-content-tabs .profile-tabs-indicator{transform:none!important;transition:left .32s cubic-bezier(.2,.8,.2,1)!important;}
 
 /* Let inline tab state position the highlight; remove old fixed-left overrides */
-html body .profile-content-tabs .profile-tabs-indicator{left:4px!important;}
+html body .profile-content-tabs .profile-tabs-indicator{left:4px;}
 html body .profile-content-tabs>button.active{box-shadow:none!important;border-bottom:0!important;}
 html body .profile-content-tabs>button.active:before,html body .profile-content-tabs>button.active:after{display:none!important;content:none!important;}
