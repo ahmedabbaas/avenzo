@@ -16919,3 +16919,7 @@ html body .profile-page .avz-profile-stats{margin-top:64px!important;}
 .activity-notification .notification-copy p{text-align:left!important;}
 .activity-notification .activity-type-glow{flex:0 0 34px!important;}
 @media(max-width:760px){.activity-notification .activity-type-glow{flex-basis:28px!important;}}
+
+/* Infinite feed pagination states */
+.feed-pagination-sentinel{height:2px;width:100%;grid-column:1/-1;pointer-events:none}.feed-pagination-status{grid-column:1/-1;display:flex;justify-content:center;align-items:center;padding:22px;color:var(--muted);font-size:12px}.feed-pagination-retry{grid-column:1/-1;justify-self:center;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);color:var(--text);padding:10px 14px;font-size:12px;cursor:pointer}.feed-pagination-retry:hover{border-color:var(--accent);color:var(--accent)}
+.reels-pagination-status{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.58);backdrop-filter:blur(12px);color:#fff;font-size:11px;white-space:nowrap}
