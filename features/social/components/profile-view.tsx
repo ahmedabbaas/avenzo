@@ -95,8 +95,11 @@ export default function ProfileView({
     shareTimerRef.current = window.setTimeout(() => setShareLabel("Share Profile"), 1600);
   }
 
+  const profileTheme = resolveProfileTheme(profile.theme_colors);
+  const profileThemeStyle = { "--theme-primary": profileTheme.primary, "--theme-dark": profileTheme.dark, "--theme-light": profileTheme.light, "--theme-glow": profileTheme.glow, "--theme-background": profileTheme.background, "--theme-text": profileTheme.text } as CSSProperties;
+
   return (
-    <div className="profile-page">
+    <div className="profile-page" style={profileThemeStyle}>
       <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats} verified={profile.verified} profileId={profile.id} themeOwner
         followersHref="/connections/followers" followingHref="/connections/following"
         onAddStory={onCreateStory}
