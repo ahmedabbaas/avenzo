@@ -208,7 +208,8 @@ export default function AccountSettingsForm({
 
   async function setAccentMode(mode: "auto" | "custom") {
     const autoPalette = profile.theme_colors?.auto || (themeColors.mode === "auto" ? themeColors : DEFAULT_THEME_COLORS);
-    const customPalette = themeFromAccent(customAccent, "custom", "custom");\n    const next = mode === "custom" ? { ...customPalette, mode: "custom" as const, auto: autoPalette, custom: customPalette } : { ...autoPalette, mode: "auto" as const, auto: autoPalette };
+    const customPalette = themeFromAccent(customAccent, "custom", "custom");
+    const next = mode === "custom" ? { ...customPalette, mode: "custom" as const, auto: autoPalette, custom: customPalette } : { ...autoPalette, mode: "auto" as const, auto: autoPalette };
     setThemeColors(next);
     const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
     if (error) setProfileStatus("Could not save profile accent.");
@@ -218,7 +219,8 @@ export default function AccountSettingsForm({
     setCustomAccent(hex);
     if (themeColors.mode !== "custom") return;
     const autoPalette = profile.theme_colors?.auto || DEFAULT_THEME_COLORS;
-    const customPalette = themeFromAccent(hex, "custom", "custom");\n    const next = { ...customPalette, mode: "custom" as const, auto: autoPalette, custom: customPalette };
+    const customPalette = themeFromAccent(hex, "custom", "custom");
+    const next = { ...customPalette, mode: "custom" as const, auto: autoPalette, custom: customPalette };
     setThemeColors(next);
     const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
     if (!error) setProfile((current) => ({ ...current, theme_colors: next }));
