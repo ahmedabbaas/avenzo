@@ -25,7 +25,7 @@ export default async function UserProfilePage({
 
   const { data: target } = await supabase
     .from("profiles")
-    .select("id,username,display_name,bio,avatar_url,website,verified,created_at,theme_colors,theme_colors")
+    .select("id,username,display_name,bio,avatar_url,website,verified,created_at,theme_colors")
     .eq("username", username)
     .maybeSingle();
 
