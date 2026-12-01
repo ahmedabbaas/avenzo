@@ -16,6 +16,7 @@ export type Profile = {
   verified?: boolean;
   is_admin?: boolean;
   created_at?: string;
+  theme_colors?: import("./lib/avatar-theme").AvatarTheme | null;
 };
 
 export type Comment = {
