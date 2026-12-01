@@ -5,6 +5,29 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 export type AvenzoButtonVariant = "primary" | "secondary" | "ghost";
 export type AvenzoButtonSize = "sm" | "md" | "lg";
 
+export function Reveal({ children, className = "", delay = 0, once = true }: { children: React.ReactNode; className?: string; delay?: number; once?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        if (once) observer.disconnect();
+      } else if (!once) setVisible(false);
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [once]);
+  return <div ref={ref} className={`avz-reveal-wrap ${className}`} data-visible={visible} style={{ "--avz-reveal-delay": delay + "ms" } as React.CSSProperties}>{children}</div>;
+}
+
+export function PageTransition({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`avz-page-transition ${className}`}>{children}</div>;
+}
+
 export function Button({ variant = "secondary", size = "md", magnetic = false, className = "", children, onPointerMove, onPointerLeave, onPointerDown, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: AvenzoButtonVariant; size?: AvenzoButtonSize; magnetic?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const handleMove: React.PointerEventHandler<HTMLButtonElement> = (event) => {
