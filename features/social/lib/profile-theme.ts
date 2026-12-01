@@ -96,3 +96,10 @@ export async function extractThemeFromImage(imageSource: Blob|string): Promise<T
 function loadCorsImage(url:string):Promise<HTMLImageElement>{
   return new Promise((resolve,reject)=>{const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Avatar palette image unavailable/CORS blocked"));img.src=url;});
 }
+
+export function resolveProfileTheme(stored?: ThemeColors | null): ThemeColors {
+  if (!stored) return DEFAULT_THEME_COLORS;
+  if (stored.mode === "custom") return themeFromAccent(stored.primary, "custom", "custom");
+  if (stored.auto?.primary) return { ...stored.auto, mode: "auto" };
+  return themeFromAccent(stored.primary || DEFAULT_GREEN, "auto", stored.source || "avatar");
+}
