@@ -27,7 +27,8 @@
     "@supabase/supabase-js": "2.117.1",
     "next": "16.3.6",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "node-vibrant": "^3.2.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.2",
