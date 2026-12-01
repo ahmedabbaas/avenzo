@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import EmptyState from "./empty-state";
@@ -10,7 +10,8 @@ import ProfileHeader from "./profile-header";
 import UserMediaImage from "./user-media-image";
 import Icon from "./icon";
 import ProfileHighlightsRow from "./profile-highlights-row";
-import ProfileSavedGrid from "./profile-saved-grid";\nimport { resolveProfileTheme } from "../lib/profile-theme";
+import ProfileSavedGrid from "./profile-saved-grid";
+import { resolveProfileTheme } from "../lib/profile-theme";
 
 export default function ProfileView({
   profile,
