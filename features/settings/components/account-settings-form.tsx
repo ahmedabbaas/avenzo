@@ -199,9 +199,10 @@ export default function AccountSettingsForm({
     let active = true;
     void extractThemeFromImage(profile.avatar_url).then(async (palette) => {
       if (!active) return;
+      const storedPalette = { ...palette, mode: "auto" as const, auto: palette };
       setThemeColors(palette);
-      const { error } = await supabase.from("profiles").update({ theme_colors: palette }).eq("id", profile.id);
-      if (!error && active) setProfile((current) => ({ ...current, theme_colors: palette }));
+      const { error } = await supabase.from("profiles").update({ theme_colors: storedPalette }).eq("id", profile.id);
+      if (!error && active) setProfile((current) => ({ ...current, theme_colors: storedPalette }));
     });
     return () => { active = false; };
   }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
@@ -314,7 +315,7 @@ export default function AccountSettingsForm({
         avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
         const autoPalette = await extractThemeFromImage(avatarFile);
         themeColors = profile.theme_colors?.mode === "custom"
-          ? { ...themeFromAccent(profile.theme_colors.primary, "custom", "custom"), auto: autoPalette }
+          ? { ...themeFromAccent(profile.theme_colors.primary, "custom", "custom"), mode: "custom", auto: autoPalette, custom: themeFromAccent(profile.theme_colors.primary, "custom", "custom") }
           : { ...autoPalette, mode: "auto", auto: autoPalette };
       }
 
