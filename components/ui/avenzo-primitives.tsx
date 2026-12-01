@@ -96,7 +96,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const pushToast = useCallback((message: string, tone: ToastItem["tone"] = "default") => {
     const id = ++nextId.current;
     setToasts((current) => [...current, { id, message, tone }].slice(-4));
-    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id), 4200);
+    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4200);
   }, []);
   const value = useMemo(() => ({ pushToast }), [pushToast]);
   return <ToastContext.Provider value={value}>{children}<div className="avz-toast-stack" aria-live="polite" aria-atomic="false">{toasts.map((toast) => <div className={`avz-toast avz-toast--${toast.tone}`} key={toast.id} role={toast.tone === "error" ? "alert" : "status"}>{toast.message}</div>)}</div></ToastContext.Provider>;
