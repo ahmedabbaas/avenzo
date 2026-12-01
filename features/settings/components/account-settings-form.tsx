@@ -19,7 +19,7 @@ import {
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
 import type { PrivacySettings } from "../types";
-import { useUiTranslation } from "../lib/i18n";
+import { useUiTranslation } from "../lib/i18n";\nimport { extractThemeFromImage, type ThemeColors } from "../../social/lib/profile-theme";
 
 type AccountProfile = {
   id: string;
@@ -249,7 +249,7 @@ export default function AccountSettingsForm({
     setProfileStatus("");
 
     try {
-      let avatarUrl = profile.avatar_url || "";
+      let avatarUrl = profile.avatar_url || "";\n      let themeColors: ThemeColors | null = profile.theme_colors || null;
 
       if (avatarFile) {
         const ext =
@@ -271,7 +271,7 @@ export default function AccountSettingsForm({
           });
 
         if (uploadError) throw uploadError;
-        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;\n        const autoPalette = await extractThemeFromImage(avatarFile);\n        themeColors = profile.theme_colors?.mode === "custom"\n          ? { ...profile.theme_colors, auto: autoPalette }\n          : { ...autoPalette, mode: "auto", auto: autoPalette };
       }
 
       if (username !== savedUsername) {
@@ -303,7 +303,7 @@ export default function AccountSettingsForm({
         })
         .eq("id", profile.id)
         .select(
-          "id,username,display_name,bio,avatar_url,website,gender,date_of_birth,verified,created_at"
+          "id,username,display_name,bio,avatar_url,website,gender,date_of_birth,verified,created_at,theme_colors"
         )
         .single();
 
