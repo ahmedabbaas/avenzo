@@ -10,7 +10,7 @@ import { initialsAvatar } from "../../../features/social/lib/profile";
 import ProfileHeader from "../../../features/social/components/profile-header";
 import Icon from "../../../features/social/components/icon";
 import ProfileHighlightsRow from "../../../features/social/components/profile-highlights-row";
-import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";
+import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";\nimport { resolveProfileTheme } from "../../../features/social/lib/profile-theme";
 
 type PublicProfile = {
   id: string;
@@ -275,7 +275,7 @@ export default function PublicProfileClient({
     profile.avatar_url || initialsAvatar(profile.display_name);
 
   return (
-    <main className="public-profile-shell profile-page profile-page-external">
+    <main className="public-profile-shell profile-page profile-page-external" style={profileThemeStyle}>
       <header className="public-profile-top public-profile-route-top">
         <button
           type="button"
