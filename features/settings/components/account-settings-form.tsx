@@ -20,7 +20,7 @@ import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
 import type { PrivacySettings } from "../types";
 import { useUiTranslation } from "../lib/i18n";
-import { extractThemeFromImage, type ThemeColors } from "../../social/lib/profile-theme";
+import { DEFAULT_THEME_COLORS, extractThemeFromImage, resolveProfileTheme, themeFromAccent, type ThemeColors } from "../../social/lib/profile-theme";
 
 type AccountProfile = {
   id: string;
