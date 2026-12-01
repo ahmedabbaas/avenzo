@@ -3,7 +3,7 @@ name: Build AVENZO Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/dynamic-avatar-profile-theme]
     paths:
       - "android/**"
       - "capacitor.config.ts"
