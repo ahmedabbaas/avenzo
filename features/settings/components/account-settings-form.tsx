@@ -18,6 +18,7 @@ import {
 } from "../../auth/validation";
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
+import { extractAvatarTheme, type AvatarTheme } from "../../social/lib/avatar-theme";
 import type { PrivacySettings } from "../types";
 import { useUiTranslation } from "../lib/i18n";
 
@@ -27,6 +28,7 @@ type AccountProfile = {
   display_name: string;
   bio: string;
   avatar_url: string | null;
+  theme_colors?: AvatarTheme | null;
   website: string;
   gender: string | null;
   date_of_birth: string | null;
@@ -250,6 +252,7 @@ export default function AccountSettingsForm({
 
     try {
       let avatarUrl = profile.avatar_url || "";
+      let themeColors = profile.theme_colors || null;
 
       if (avatarFile) {
         const ext =
@@ -303,7 +306,7 @@ export default function AccountSettingsForm({
         })
         .eq("id", profile.id)
         .select(
-          "id,username,display_name,bio,avatar_url,website,gender,date_of_birth,verified,created_at"
+          "id,username,display_name,bio,avatar_url,theme_colors,website,gender,date_of_birth,verified,created_at"
         )
         .single();
 
