@@ -631,13 +631,15 @@ export default function HomeClient({
       secondaryTimerRef.current = null;
       if (!mountedRef.current) return;
       setSavedPanelPrimed(true);
-      ["/messages", "/reels", "/profile"].forEach((path) => router.prefetch(path));
+      const connection = (navigator as Navigator & { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
+      const dataSaver = Boolean(connection?.saveData || connection?.effectiveType === "slow-2g" || connection?.effectiveType === "2g");
+      if (!dataSaver) ["/messages", "/reels", "/profile"].forEach((path) => router.prefetch(path));
       void Promise.allSettled([
         loadProfile(),
         loadStats(),
-        loadPeople(false),
-        loadReels(false),
-        loadProfileContent(false),
+        dataSaver ? Promise.resolve() : loadPeople(false),
+        dataSaver ? Promise.resolve() : loadReels(false),
+        dataSaver ? Promise.resolve() : loadProfileContent(false),
         followingFeedLoadedRef.current ? Promise.resolve() : loadPosts(),
         loadUnreadMessages(true),
         loadUnreadActivity(),
