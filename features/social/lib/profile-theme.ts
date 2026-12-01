@@ -24,7 +24,7 @@ function rgbHex(r: number, g: number, b: number) {
 function rgbHsl(r: number, g: number, b: number) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  let h = 0, s = 0, l = (max + min) / 2;
+  let h = 0, s = 0; const l = (max + min) / 2;
   if (d) {
     s = d / (1 - Math.abs(2 * l - 1));
     if (max === r) h = ((g - b) / d) % 6;
