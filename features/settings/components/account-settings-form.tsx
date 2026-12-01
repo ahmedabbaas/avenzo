@@ -3,7 +3,8 @@
 
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";\nimport { extractAvatarTheme, resolveAvatarTheme, themeFromHex, type AvatarTheme } from "../../social/lib/avatar-theme";
+import { useRouter } from "next/navigation";
+import { extractAvatarTheme, resolveAvatarTheme, themeFromHex, type AvatarTheme } from "../../social/lib/avatar-theme";
 import { createClient } from "../../../lib/supabase/client";
 import {
   AVATAR_MAX_BYTES,
@@ -19,7 +20,8 @@ import {
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
 import type { PrivacySettings } from "../types";
-import { useUiTranslation } from "../lib/i18n";\nimport { extractThemeFromImage } from "../../social/lib/profile-theme";
+import { useUiTranslation } from "../lib/i18n";
+import { extractThemeFromImage } from "../../social/lib/profile-theme";
 
 type AccountProfile = {
   id: string;
@@ -99,7 +101,10 @@ export default function AccountSettingsForm({
   const supabase = useMemo(() => createClient(), []);
   const t = useUiTranslation();
 
-  const [profile, setProfile] = useState(initialProfile);\n  const [themeColors, setThemeColors] = useState<AvatarTheme>(resolveAvatarTheme(initialProfile.theme_colors));\n  const [customAccent, setCustomAccent] = useState(initialProfile.theme_colors?.custom || initialProfile.theme_colors?.primary || "#c6ff45");\n  const legacyThemeAttempted = useRef(false);
+  const [profile, setProfile] = useState(initialProfile);
+  const [themeColors, setThemeColors] = useState<AvatarTheme>(resolveAvatarTheme(initialProfile.theme_colors));
+  const [customAccent, setCustomAccent] = useState(initialProfile.theme_colors?.custom || initialProfile.theme_colors?.primary || "#c6ff45");
+  const legacyThemeAttempted = useRef(false);
   const [privacy, setPrivacy] = useState(initialPrivacy);
   const [name, setName] = useState(initialProfile.display_name);
   const [username, setUsername] = useState(initialProfile.username);
@@ -279,7 +284,9 @@ export default function AccountSettingsForm({
     setProfileStatus("");
 
     try {
-      let avatarUrl = profile.avatar_url || "";\n      let themeColors = profile.theme_colors || null;\n      let nextThemeColors = themeColors;
+      let avatarUrl = profile.avatar_url || "";
+      let themeColors = profile.theme_colors || null;
+      let nextThemeColors = themeColors;
 
       if (avatarFile) {
         const ext =
@@ -301,7 +308,14 @@ export default function AccountSettingsForm({
           });
 
         if (uploadError) throw uploadError;
-        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;\n        const autoPalette = await extractThemeFromImage(avatarFile);\n        themeColors = profile.theme_colors?.mode === "custom"\n          ? { ...profile.theme_colors, auto: autoPalette }\n          : { ...autoPalette, mode: "auto", auto: autoPalette };\n        const extracted = await extractAvatarTheme(avatarFile);\n        nextThemeColors = { ...extracted, mode: themeColors.mode || "auto", custom: themeColors.custom || null };\n        if (nextThemeColors.mode === "custom" && nextThemeColors.custom) nextThemeColors = themeFromHex(nextThemeColors.custom, "custom", nextThemeColors.custom);
+        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+        const autoPalette = await extractThemeFromImage(avatarFile);
+        themeColors = profile.theme_colors?.mode === "custom"
+          ? { ...profile.theme_colors, auto: autoPalette }
+          : { ...autoPalette, mode: "auto", auto: autoPalette };
+        const extracted = await extractAvatarTheme(avatarFile);
+        nextThemeColors = { ...extracted, mode: themeColors.mode || "auto", custom: themeColors.custom || null };
+        if (nextThemeColors.mode === "custom" && nextThemeColors.custom) nextThemeColors = themeFromHex(nextThemeColors.custom, "custom", nextThemeColors.custom);
       }
 
       if (username !== savedUsername) {
@@ -329,7 +343,8 @@ export default function AccountSettingsForm({
           avatar_url: avatarUrl,
           website: cleanWebsite,
           gender: gender || null,
-          date_of_birth: dob || null,\n          theme_colors: nextThemeColors,
+          date_of_birth: dob || null,
+          theme_colors: nextThemeColors,
         })
         .eq("id", profile.id)
         .select(
@@ -339,7 +354,8 @@ export default function AccountSettingsForm({
 
       if (error) throw error;
 
-      setProfile(data as AccountProfile);\n      setThemeColors(resolveAvatarTheme((data as AccountProfile).theme_colors));
+      setProfile(data as AccountProfile);
+      setThemeColors(resolveAvatarTheme((data as AccountProfile).theme_colors));
       setUsername(data.username);
       setSavedUsername(data.username);
       setUsernameState("idle");
