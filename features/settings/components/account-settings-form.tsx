@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { type ChangeEvent, useEffect, useMemo, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
@@ -19,7 +19,8 @@ import {
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
 import type { PrivacySettings } from "../types";
-import { useUiTranslation } from "../lib/i18n";\nimport { extractThemeFromImage, type ThemeColors } from "../../social/lib/profile-theme";
+import { useUiTranslation } from "../lib/i18n";
+import { extractThemeFromImage, type ThemeColors } from "../../social/lib/profile-theme";
 
 type AccountProfile = {
   id: string;
@@ -32,6 +33,7 @@ type AccountProfile = {
   date_of_birth: string | null;
   verified: boolean;
   created_at: string;
+  theme_colors: ThemeColors | null;
 };
 
 type UsernameState = "idle" | "checking" | "available" | "taken" | "invalid" | "error";
@@ -100,6 +102,9 @@ export default function AccountSettingsForm({
   const t = useUiTranslation();
 
   const [profile, setProfile] = useState(initialProfile);
+  const [themeColors, setThemeColors] = useState<ThemeColors>(resolveProfileTheme(initialProfile.theme_colors));
+  const [customAccent, setCustomAccent] = useState(initialProfile.theme_colors?.mode === "custom" ? initialProfile.theme_colors.primary : "#c6ff45");
+  const legacyThemeAttempted = useRef(false);
   const [privacy, setPrivacy] = useState(initialPrivacy);
   const [name, setName] = useState(initialProfile.display_name);
   const [username, setUsername] = useState(initialProfile.username);
@@ -188,6 +193,38 @@ export default function AccountSettingsForm({
     };
   }, [supabase]);
 
+  useEffect(() => {
+    if (legacyThemeAttempted.current || profile.theme_colors || !profile.avatar_url) return;
+    legacyThemeAttempted.current = true;
+    let active = true;
+    void extractThemeFromImage(profile.avatar_url).then(async (palette) => {
+      if (!active) return;
+      setThemeColors(palette);
+      const { error } = await supabase.from("profiles").update({ theme_colors: palette }).eq("id", profile.id);
+      if (!error && active) setProfile((current) => ({ ...current, theme_colors: palette }));
+    });
+    return () => { active = false; };
+  }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
+
+  async function setAccentMode(mode: "auto" | "custom") {
+    const autoPalette = profile.theme_colors?.auto || (themeColors.mode === "auto" ? themeColors : DEFAULT_THEME_COLORS);
+    const next = mode === "custom" ? { ...themeFromAccent(customAccent, "custom", "custom"), auto: autoPalette } : { ...autoPalette, mode: "auto" as const };
+    setThemeColors(next);
+    const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
+    if (error) setProfileStatus("Could not save profile accent.");
+    else { setProfile((current) => ({ ...current, theme_colors: next })); setProfileStatus("Profile accent saved."); }
+  }
+  async function updateCustomAccent(hex: string) {
+    setCustomAccent(hex);
+    if (themeColors.mode !== "custom") return;
+    const autoPalette = profile.theme_colors?.auto || DEFAULT_THEME_COLORS;
+    const next = { ...themeFromAccent(hex, "custom", "custom"), auto: autoPalette };
+    setThemeColors(next);
+    const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
+    if (!error) setProfile((current) => ({ ...current, theme_colors: next }));
+    else setProfileStatus("Could not save custom accent.");
+  }
+
   function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0] || null;
 
@@ -249,7 +286,8 @@ export default function AccountSettingsForm({
     setProfileStatus("");
 
     try {
-      let avatarUrl = profile.avatar_url || "";\n      let themeColors: ThemeColors | null = profile.theme_colors || null;
+      let avatarUrl = profile.avatar_url || "";
+      let themeColors: ThemeColors = profile.theme_colors || DEFAULT_THEME_COLORS;
 
       if (avatarFile) {
         const ext =
@@ -271,7 +309,11 @@ export default function AccountSettingsForm({
           });
 
         if (uploadError) throw uploadError;
-        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;\n        const autoPalette = await extractThemeFromImage(avatarFile);\n        themeColors = profile.theme_colors?.mode === "custom"\n          ? { ...profile.theme_colors, auto: autoPalette }\n          : { ...autoPalette, mode: "auto", auto: autoPalette };
+        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+        const autoPalette = await extractThemeFromImage(avatarFile);
+        themeColors = profile.theme_colors?.mode === "custom"
+          ? { ...themeFromAccent(profile.theme_colors.primary, "custom", "custom"), auto: autoPalette }
+          : { ...autoPalette, mode: "auto", auto: autoPalette };
       }
 
       if (username !== savedUsername) {
@@ -300,6 +342,7 @@ export default function AccountSettingsForm({
           website: cleanWebsite,
           gender: gender || null,
           date_of_birth: dob || null,
+          theme_colors: themeColors,
         })
         .eq("id", profile.id)
         .select(
@@ -310,6 +353,8 @@ export default function AccountSettingsForm({
       if (error) throw error;
 
       setProfile(data as AccountProfile);
+      setThemeColors(resolveProfileTheme((data as AccountProfile).theme_colors));
+      if ((data as AccountProfile).theme_colors?.mode === "custom") setCustomAccent((data as AccountProfile).theme_colors!.primary);
       setUsername(data.username);
       setSavedUsername(data.username);
       setUsernameState("idle");
@@ -538,6 +583,18 @@ export default function AccountSettingsForm({
             Change profile picture
             <input type="file" accept="image/*" onChange={chooseAvatar} />
           </label>
+        </div>
+        <div className="profile-accent-settings">
+          <div className="profile-accent-copy">
+            <strong>Profile color theme</strong>
+            <small>Automatically picks an accent from your profile picture. You can override it.</small>
+          </div>
+          <label className="profile-accent-picker">
+            <span>Custom accent color</span>
+            <input type="color" value={customAccent} onChange={(event) => void updateCustomAccent(event.target.value)} aria-label="Custom profile accent color" />
+          </label>
+          <button type="button" className={"btn secondary small" + (themeColors.mode !== "custom" ? " active" : "")} onClick={() => void setAccentMode("auto")}>Auto from DP</button>
+          <button type="button" className={"btn secondary small" + (themeColors.mode === "custom" ? " active" : "")} onClick={() => void setAccentMode("custom")}>Use custom accent</button>
         </div>
 
         <div className="settings-grid-2">
