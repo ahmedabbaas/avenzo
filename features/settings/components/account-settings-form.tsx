@@ -255,6 +255,7 @@ export default function AccountSettingsForm({
       let themeColors = profile.theme_colors || null;
 
       if (avatarFile) {
+        themeColors = await extractAvatarTheme(avatarFile);
         const ext =
           avatarFile.name
             .split(".")
@@ -300,6 +301,7 @@ export default function AccountSettingsForm({
           display_name: cleanName,
           bio: cleanBio,
           avatar_url: avatarUrl,
+          theme_colors: themeColors,
           website: cleanWebsite,
           gender: gender || null,
           date_of_birth: dob || null,
