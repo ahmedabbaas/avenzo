@@ -19,7 +19,7 @@ import {
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
 import type { PrivacySettings } from "../types";
-import { useUiTranslation } from "../lib/i18n";
+import { useUiTranslation } from "../lib/i18n";\nimport { extractThemeFromImage } from "../../social/lib/profile-theme";
 
 type AccountProfile = {
   id: string;
@@ -279,7 +279,7 @@ export default function AccountSettingsForm({
     setProfileStatus("");
 
     try {
-      let avatarUrl = profile.avatar_url || "";\n      let nextThemeColors = themeColors;
+      let avatarUrl = profile.avatar_url || "";\n      let themeColors = profile.theme_colors || null;\n      let nextThemeColors = themeColors;
 
       if (avatarFile) {
         const ext =
@@ -301,7 +301,7 @@ export default function AccountSettingsForm({
           });
 
         if (uploadError) throw uploadError;
-        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;\n        const extracted = await extractAvatarTheme(avatarFile);\n        nextThemeColors = { ...extracted, mode: themeColors.mode || "auto", custom: themeColors.custom || null };\n        if (nextThemeColors.mode === "custom" && nextThemeColors.custom) nextThemeColors = themeFromHex(nextThemeColors.custom, "custom", nextThemeColors.custom);
+        avatarUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;\n        const autoPalette = await extractThemeFromImage(avatarFile);\n        themeColors = profile.theme_colors?.mode === "custom"\n          ? { ...profile.theme_colors, auto: autoPalette }\n          : { ...autoPalette, mode: "auto", auto: autoPalette };\n        const extracted = await extractAvatarTheme(avatarFile);\n        nextThemeColors = { ...extracted, mode: themeColors.mode || "auto", custom: themeColors.custom || null };\n        if (nextThemeColors.mode === "custom" && nextThemeColors.custom) nextThemeColors = themeFromHex(nextThemeColors.custom, "custom", nextThemeColors.custom);
       }
 
       if (username !== savedUsername) {
