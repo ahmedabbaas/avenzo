@@ -63,7 +63,7 @@ export default function ProfileHeader({
     void extractThemeFromImage(avatar).then(async colors => {
       if (!active) return;
       setTheme(colors);
-      if (themeOwner && profileId && colors.source === "avatar") {
+      if (themeOwner && profileId) {
         const client = createClient();
         await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);
       }
