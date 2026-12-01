@@ -96,7 +96,7 @@ export default function ProfileView({
 
   return (
     <div className="profile-page">
-      <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats} verified={profile.verified} themeColors={profile.theme_colors}
+      <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats} verified={profile.verified} profileId={profile.id} themeOwner themeColors={profile.theme_colors}
         followersHref="/connections/followers" followingHref="/connections/following"
         onAddStory={onCreateStory}
         actions={<>
