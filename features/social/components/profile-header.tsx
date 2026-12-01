@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
-import type { ProfileStats } from "../types";
+import type { ProfileStats } from "../types";\nimport { DEFAULT_THEME_COLORS, type ThemeColors } from "../lib/profile-theme";
 
 function useAnimatedStat(value: number) {
   const [count, setCount] = useState(0);
@@ -32,7 +32,7 @@ function useAnimatedStat(value: number) {
 }
 
 export default function ProfileHeader({ profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice, verified }: {
-  profile: { username: string; display_name: string; bio: string; website?: string | null };
+  profile: { username: string; display_name: string; bio: string; website?: string | null; theme_colors?: ThemeColors | null };
   avatar: string;
   stats: ProfileStats;
   followersHref: string;
@@ -42,7 +42,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   notice?: string;
   verified?: boolean;
 }) {
-  const website = normalizeProfileWebsite(profile.website);
+  const website = normalizeProfileWebsite(profile.website);\n  const theme = profile.theme_colors || DEFAULT_THEME_COLORS;\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as React.CSSProperties;
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);
   const following = useAnimatedStat(stats.following);
@@ -53,7 +53,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  return <section className="profile-header-premium avz-profile-header" aria-label="Profile overview">
+  return <section className="profile-header-premium avz-profile-header" aria-label="Profile overview" style={themeStyle}>
     <div className="avz-profile-cover" style={{ transform: `translateY(${coverOffset}px)` }} aria-hidden="true">
       <div className="avz-profile-cover-art" />
       <span className="avz-profile-cover-glow" />
