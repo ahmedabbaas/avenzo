@@ -1,28 +1,26 @@
 "use client";
 
-import type { ReactNode, CSSProperties } from "react";\nimport { createClient } from "../../../lib/supabase/client";\nimport { extractThemeFromImage } from "../lib/profile-theme";
+import type { ReactNode, CSSProperties } from "react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createClient } from "../../../lib/supabase/client";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
-import type { ProfileStats } from "../types";\nimport { resolveProfileTheme, type ThemeColors } from "../lib/profile-theme";\nimport { DEFAULT_THEME_COLORS, type ThemeColors } from "../lib/profile-theme";
+import type { ProfileStats } from "../types";
+import { DEFAULT_THEME_COLORS, extractThemeFromImage, resolveProfileTheme, type ThemeColors } from "../lib/profile-theme";
 
 function useAnimatedStat(value: number) {
   const [count, setCount] = useState(0);
   useEffect(() => {
     const target = Math.max(0, Number(value) || 0);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setCount(target);
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(target); return; }
     let frame = 0;
     const started = performance.now();
     const duration = 850;
     const tick = (now: number) => {
       const progress = Math.min(1, (now - started) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.round(target * eased));
+      setCount(Math.round(target * (1 - Math.pow(1 - progress, 3))));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -31,7 +29,9 @@ function useAnimatedStat(value: number) {
   return count;
 }
 
-export default function ProfileHeader({ profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice, verified }: {
+export default function ProfileHeader({
+  profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice, verified, profileId, themeOwner = false,
+}: {
   profile: { username: string; display_name: string; bio: string; website?: string | null; theme_colors?: ThemeColors | null };
   avatar: string;
   stats: ProfileStats;
@@ -41,22 +41,55 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   onAddStory?: () => void;
   notice?: string;
   verified?: boolean;
+  profileId?: string;
+  themeOwner?: boolean;
 }) {
-  const website = normalizeProfileWebsite(profile.website);\n  const headerRef = useRef<HTMLElement>(null);\n  const theme = resolveProfileTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as CSSProperties;\n  const resolveTheme = (stored?: ThemeColors | null) => stored?.mode === "custom" ? (stored.custom || stored) : (stored?.auto || stored || DEFAULT_THEME_COLORS);\n  const [theme, setTheme] = useState<ThemeColors>(resolveTheme(profile.theme_colors));\n  useEffect(() => {\n    if (profile.theme_colors) { setTheme(resolveTheme(profile.theme_colors)); return; }\n    let active = true;\n    void extractThemeFromImage(avatar).then(async colors => {\n      if (!active) return; setTheme(colors);\n      if (themeOwner && profileId && colors.source === "avatar") {\n        const client = createClient();\n        await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);\n      }\n    });\n    return () => { active = false; };\n  }, [avatar, profile.theme_colors, profileId, themeOwner]);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as CSSProperties;\n  useEffect(() => { const root = headerRef.current?.closest(".profile-page"); if (!root) return; Object.entries(themeStyle).forEach(([key,value]) => (root as HTMLElement).style.setProperty(key, String(value))); return () => { Object.keys(themeStyle).forEach(key => (root as HTMLElement).style.removeProperty(key)); }; }, [theme.primary,theme.dark,theme.light,theme.glow,theme.background,theme.text]);
+  const website = normalizeProfileWebsite(profile.website);
+  const headerRef = useRef<HTMLElement>(null);
+  const [theme, setTheme] = useState<ThemeColors>(resolveProfileTheme(profile.theme_colors));
+  const themeStyle = {
+    "--theme-primary": theme.primary,
+    "--theme-dark": theme.dark,
+    "--theme-light": theme.light,
+    "--theme-glow": theme.glow,
+    "--theme-background": theme.background,
+    "--theme-text": theme.text,
+  } as CSSProperties;
+
+  useEffect(() => {
+    if (profile.theme_colors) { setTheme(resolveProfileTheme(profile.theme_colors)); return; }
+    let active = true;
+    void extractThemeFromImage(avatar).then(async colors => {
+      if (!active) return;
+      setTheme(colors);
+      if (themeOwner && profileId && colors.source === "avatar") {
+        const client = createClient();
+        await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);
+      }
+    });
+    return () => { active = false; };
+  }, [avatar, profile.theme_colors, profileId, themeOwner]);
+
+  useEffect(() => {
+    const root = headerRef.current?.closest(".profile-page") as HTMLElement | null;
+    if (!root) return;
+    Object.entries(themeStyle).forEach(([key, value]) => root.style.setProperty(key, String(value)));
+    return () => { Object.keys(themeStyle).forEach(key => root.style.removeProperty(key)); };
+  }, [theme.primary, theme.dark, theme.light, theme.glow, theme.background, theme.text]);
+
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);
   const following = useAnimatedStat(stats.following);
   const [coverOffset, setCoverOffset] = useState(0);
   useEffect(() => {
     const onScroll = () => setCoverOffset(Math.min(28, Math.max(-28, window.scrollY * 0.08)));
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
   return <section ref={headerRef} className="profile-header-premium avz-profile-header" aria-label="Profile overview" style={themeStyle}>
     <div className="avz-profile-cover" style={{ transform: `translateY(${coverOffset}px)` }} aria-hidden="true">
-      <div className="avz-profile-cover-art" />
-      <span className="avz-profile-cover-glow" />
+      <div className="avz-profile-cover-art" /><span className="avz-profile-cover-glow" />
     </div>
     <div className="profile-header-avatar avz-profile-avatar">
       <div className="avz-profile-avatar-ring"><AvatarImage src={avatar} alt={profile.display_name} size={180} /></div>
