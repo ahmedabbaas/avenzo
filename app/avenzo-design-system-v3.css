@@ -198,3 +198,22 @@ body{font-family:var(--avz-font)}
 .avz-verified-shimmer{color:var(--theme-primary);filter:drop-shadow(0 0 7px var(--theme-glow));transition:color .6s ease,filter .6s ease}
 .profile-page .avz-profile-header .profile-header-actions .btn.secondary:hover,.profile-page .avz-profile-header .profile-header-actions .icon-button:hover{border-color:color-mix(in srgb,var(--theme-primary) 45%,var(--line));box-shadow:0 0 18px var(--theme-glow)}
 @media(prefers-reduced-motion:reduce){.profile-page .avz-profile-header,.avz-profile-cover-art,.avz-profile-cover-glow,.avz-profile-avatar-ring,.avz-profile-avatar button,.avz-profile-stats>span,.avz-profile-stats>a,.profile-tabs-indicator,.avz-verified-shimmer{transition:none!important}}
+
+/* Avatar palette accents across profile content + settings accent controls */
+.profile-page .profile-content-tabs button.active{color:var(--theme-primary);background:color-mix(in srgb,var(--theme-primary) 8%,transparent)}
+.profile-page .profile-content-tabs button.active svg{filter:drop-shadow(0 0 5px var(--theme-glow))}
+.profile-page .profile-media-pin-wrap:hover,.profile-page .profile-reel-tile:hover,.profile-page .profile-saved-tile:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-primary) 30%,transparent),0 12px 28px var(--theme-glow)}
+.profile-page .profile-highlight-cover{border-color:color-mix(in srgb,var(--theme-primary) 35%,var(--line));box-shadow:0 0 14px color-mix(in srgb,var(--theme-glow) 50%,transparent)}
+.profile-page .profile-highlight.manage .profile-highlight-cover{background:color-mix(in srgb,var(--theme-primary) 12%,var(--panel));color:var(--theme-primary)}
+.settings-profile-accent{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-width:0}
+.settings-profile-accent-head{display:grid;gap:4px}.settings-profile-accent-head b{font-size:14px}.settings-profile-accent-head small{font-size:12px;color:var(--muted)}
+.settings-profile-accent-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.settings-profile-accent-actions>button{min-height:34px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--text);font-size:12px;font-weight:750}
+.settings-profile-accent-actions>button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent)}
+.settings-accent-picker{display:flex;align-items:center;gap:8px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);font:700 11px/1 var(--font-sans,inherit);color:var(--muted)}
+.settings-accent-picker input[type=color]{width:26px;height:26px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.settings-accent-picker input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.settings-accent-picker input[type=color]::-webkit-color-swatch{border:1px solid rgba(255,255,255,.25);border-radius:50%}
+.settings-profile-accent-desktop{margin-bottom:18px}
+@media(max-width:820px){.settings-profile-accent{grid-column:1/-1;margin:0 0 10px}.settings-profile-accent-desktop{display:none}}
+@media(min-width:821px){.settings-profile-accent-desktop{max-width:520px}.settings-profile-accent-desktop>.settings-profile-accent{display:none}}
