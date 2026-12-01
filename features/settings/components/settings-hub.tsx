@@ -11,7 +11,7 @@ import type { Profile } from "../../social/types";
 import { createClient } from "../../../lib/supabase/client";
 import { useUiTranslation } from "../lib/i18n";
 import { applyAppPreferences } from "../lib/apply-preferences";
-import type { AppSettings, ThemePreference } from "../types";
+import type { AppSettings, ThemePreference } from "../types";\nimport { DEFAULT_THEME_COLORS, themeFromAccent, type ThemeColors } from "../../social/lib/profile-theme";
 
 function SettingsCard({
   href,
@@ -59,7 +59,7 @@ export default function SettingsHub({
   const [search, setSearch] = useState("");
   const [mobileSettings, setMobileSettings] = useState(initialSettings);
   const [themeStatus, setThemeStatus] = useState("");
-  const [themeSaving, setThemeSaving] = useState(false);
+  const [themeSaving, setThemeSaving] = useState(false);\n  const [profileColors, setProfileColors] = useState<ThemeColors | null>(profile?.theme_colors || null);\n  const [accentDraft, setAccentDraft] = useState(profile?.theme_colors?.primary || DEFAULT_THEME_COLORS.primary);\n  const [accentSaving, setAccentSaving] = useState(false);
   const themePending = useRef(false);
 
   const rows: MobileSettingRow[] = [
@@ -141,6 +141,19 @@ export default function SettingsHub({
   const appearanceMatches =
     !normalized ||
     "appearance light dark system theme color".includes(normalized);
+
+  async function saveProfileAccent(mode: "auto" | "custom", color = accentDraft) {
+    if (!profile?.id || accentSaving) return;
+    setAccentSaving(true); setThemeStatus("");
+    const autoPalette = profileColors?.auto || (profileColors?.mode === "auto" ? profileColors : DEFAULT_THEME_COLORS);
+    const next: ThemeColors = mode === "custom"
+      ? { ...themeFromAccent(color, "custom", "custom"), mode: "custom", auto: autoPalette, custom: themeFromAccent(color, "custom", "custom") }
+      : { ...autoPalette, mode: "auto", auto: autoPalette };
+    const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
+    if (error) setThemeStatus("Could not save profile accent color.");
+    else { setProfileColors(next); setAccentDraft(next.primary); setThemeStatus(mode === "custom" ? "Custom profile accent saved." : "Auto-from-DP accent restored."); router.refresh(); }
+    setAccentSaving(false);
+  }
 
   async function changeTheme(theme: ThemePreference) {
     if (!mobileSettings || mobileSettings.theme === theme || themePending.current) return;
@@ -240,7 +253,15 @@ export default function SettingsHub({
             </Link>
           ))}
 
-          {appearanceMatches && mobileSettings && (
+          {appearanceMatches && profile && (\n            <div className="settings-profile-accent">
+              <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
+              <div className="settings-profile-accent-actions">
+                <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
+                <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
+                <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={e => setAccentDraft(e.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
+              </div>
+            </div>
+          )}\n\n          {appearanceMatches && mobileSettings && (
             <div className="settings-mobile-row settings-mobile-appearance">
               <span className="settings-mobile-row-icon">
                 <Icon name="palette" size={21} />
@@ -306,7 +327,15 @@ export default function SettingsHub({
         )}
       </div>
 
-      <div className="settings-desktop-hub">
+      <div className="settings-desktop-hub">\n        {profile && <div className="settings-profile-accent settings-profile-accent-desktop">\n            <div className="settings-profile-accent">
+              <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
+              <div className="settings-profile-accent-actions">
+                <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
+                <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
+                <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={e => setAccentDraft(e.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
+              </div>
+            </div>
+        </div> }
         <div className="settings-hub">
           <section>
             <div className="settings-group-label">{t("App").toUpperCase()}</div>
