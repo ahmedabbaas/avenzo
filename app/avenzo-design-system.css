@@ -4161,3 +4161,10 @@ html.avenzo-android-app .avenzo-next .settings-desktop-hub { display:none!import
   .avenzo-next .profile-header-avatar::before { animation: none!important; }
   .avenzo-next :is(.profile-page,.public-profile-wrap,.profile-header-premium,.profile-header-avatar button,.profile-header-stats > *, .profile-content-tabs button) { transition: none!important; }
 }
+
+/* Profile content accents reuse the same palette: story/highlight rings and media hover glow. */
+.avenzo-next .profile-page .profile-highlight { border-color: color-mix(in srgb, var(--theme-primary, #c9f34e) 30%, var(--premium-line))!important; }
+.avenzo-next .profile-page .profile-highlight-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-primary, #c9f34e) 45%, transparent); }
+.avenzo-next .profile-page .profile-grid > *:hover { box-shadow: 0 0 0 1px var(--theme-primary, #c9f34e), 0 0 24px var(--theme-glow, rgba(201,243,78,.35)); transition: box-shadow .6s ease; }
+.avenzo-next .profile-header-premium { background: linear-gradient(135deg, var(--theme-background, #111608), color-mix(in srgb, var(--theme-primary, #c9f34e) 12%, transparent) 52%, transparent)!important; }
+@media (prefers-reduced-motion: reduce) { .avenzo-next .profile-page .profile-grid > *:hover { transition: none!important; } }
