@@ -2,7 +2,7 @@
 
 import type { ReactNode, CSSProperties } from "react";\nimport { createClient } from "../../../lib/supabase/client";\nimport { extractThemeFromImage } from "../lib/profile-theme";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
@@ -42,7 +42,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   notice?: string;
   verified?: boolean;
 }) {
-  const website = normalizeProfileWebsite(profile.website);\n  const theme = resolveAvatarTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as React.CSSProperties;\n  const resolveTheme = (stored?: ThemeColors | null) => stored?.mode === "custom" ? (stored.custom || stored) : (stored?.auto || stored || DEFAULT_THEME_COLORS);\n  const [theme, setTheme] = useState<ThemeColors>(resolveTheme(profile.theme_colors));\n  useEffect(() => {\n    if (profile.theme_colors) { setTheme(resolveTheme(profile.theme_colors)); return; }\n    let active = true;\n    void extractThemeFromImage(avatar).then(async colors => {\n      if (!active) return; setTheme(colors);\n      if (themeOwner && profileId && colors.source === "avatar") {\n        const client = createClient();\n        await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);\n      }\n    });\n    return () => { active = false; };\n  }, [avatar, profile.theme_colors, profileId, themeOwner]);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as CSSProperties;
+  const website = normalizeProfileWebsite(profile.website);\n  const headerRef = useRef<HTMLElement>(null);\n  const theme = resolveAvatarTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as React.CSSProperties;\n  const resolveTheme = (stored?: ThemeColors | null) => stored?.mode === "custom" ? (stored.custom || stored) : (stored?.auto || stored || DEFAULT_THEME_COLORS);\n  const [theme, setTheme] = useState<ThemeColors>(resolveTheme(profile.theme_colors));\n  useEffect(() => {\n    if (profile.theme_colors) { setTheme(resolveTheme(profile.theme_colors)); return; }\n    let active = true;\n    void extractThemeFromImage(avatar).then(async colors => {\n      if (!active) return; setTheme(colors);\n      if (themeOwner && profileId && colors.source === "avatar") {\n        const client = createClient();\n        await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);\n      }\n    });\n    return () => { active = false; };\n  }, [avatar, profile.theme_colors, profileId, themeOwner]);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as CSSProperties;\n  useEffect(() => { const root = headerRef.current?.closest(".profile-page"); if (!root) return; Object.entries(themeStyle).forEach(([key,value]) => root.setAttribute("style", (root.getAttribute("style") || "") + key + ":" + String(value) + ";")); return () => { Object.keys(themeStyle).forEach(key => (root as HTMLElement).style.removeProperty(key)); }; }, [theme.primary,theme.dark,theme.light,theme.glow,theme.background,theme.text]);
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);
   const following = useAnimatedStat(stats.following);
@@ -53,7 +53,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  return <section className="profile-header-premium avz-profile-header" aria-label="Profile overview" style={themeStyle}>
+  return <section ref={headerRef} className="profile-header-premium avz-profile-header" aria-label="Profile overview" style={themeStyle}>
     <div className="avz-profile-cover" style={{ transform: `translateY(${coverOffset}px)` }} aria-hidden="true">
       <div className="avz-profile-cover-art" />
       <span className="avz-profile-cover-glow" />
