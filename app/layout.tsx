@@ -6,12 +6,14 @@ import "./avenzo-design-system.css";
 import "./avenzo-premium.css";
 import "./avenzo-v2.css";
 import "./avenzo-2.1.css";
-import "./avenzo-design-system-v3.css";\nimport "./avenzo-premium-foundation.css";
+import "./avenzo-design-system-v3.css";
+import "./avenzo-premium-foundation.css";
 import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
 import NetworkStatus from "../components/network-status";
 import ServiceWorkerRegister from "../components/service-worker-register";
 import AuthenticatedRuntime from "../components/authenticated-runtime";
-import BrandConfigBootstrap from "../components/brand-config-bootstrap";\nimport { ToastProvider } from "../components/ui/avenzo-primitives";
+import BrandConfigBootstrap from "../components/brand-config-bootstrap";
+import { ToastProvider } from "../components/ui/avenzo-primitives";
 import { createClient } from "../lib/supabase/server";
 
 const jakarta = Plus_Jakarta_Sans({
