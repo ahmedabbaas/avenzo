@@ -312,17 +312,14 @@ export default function SettingsHub({
         )}
       </div>
 
-      <div className="settings-desktop-hub">\n        {profile && <div className="settings-profile-accent settings-profile-accent-desktop">\n          {appearanceMatches && profile && (
-            <div className="settings-profile-accent">
-              <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
-              <div className="settings-profile-accent-actions">
-                <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
-                <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
-                <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={event => setAccentDraft(event.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
-              </div>
-            </div>
-          )}
-
+      <div className="settings-desktop-hub">
+        {profile && <div className="settings-profile-accent settings-profile-accent-desktop">
+          <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
+          <div className="settings-profile-accent-actions">
+            <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
+            <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
+            <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={event => setAccentDraft(event.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
+          </div>
         </div>}
         <div className="settings-hub">
           <section>
