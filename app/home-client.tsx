@@ -2200,10 +2200,6 @@ export default function HomeClient({
                 <span><b>Direct</b><small>Private chats</small></span>
                 {unreadMessages > 0 && <i>{Math.min(unreadMessages, 99)}</i>}
               </button>
-              <button type="button" onClick={() => router.push("/messages/groups")}>
-                <Icon name="messages" size={18} />
-                <span><b>Groups</b><small>Shared rooms</small></span>
-              </button>
               <button type="button" onClick={() => router.push("/settings/close-friends")}>
                 <Icon name="heartModern" size={18} />
                 <span><b>Circle</b><small>Close friends</small></span>
