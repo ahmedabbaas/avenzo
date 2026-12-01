@@ -176,3 +176,25 @@ body{font-family:var(--avz-font)}
 .profile-page .avz-dynamic-profile-theme~.profile-content-tabs button.active{color:var(--theme-primary)}
 .profile-page .avz-dynamic-profile-theme~.profile-content-tabs button.active svg{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--theme-glow) 35%,transparent))}
 @media(prefers-reduced-motion:reduce){.avz-dynamic-profile-theme,.avz-dynamic-profile-theme *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* AVENZO 5B: avatar-derived profile accent */
+.profile-page .avz-profile-header{
+  --theme-primary:#b7ff42;--theme-dark:#263916;--theme-light:#e4ffb5;--theme-glow:rgba(183,255,66,.32);--theme-background:#0b1008;--theme-text:#111;
+  transition:background .6s ease,border-color .6s ease,box-shadow .6s ease;
+  border-color:color-mix(in srgb,var(--theme-primary) 22%,var(--line));
+  background:linear-gradient(165deg,color-mix(in srgb,var(--theme-background) 60%,var(--panel)),var(--panel) 72%);
+  box-shadow:0 18px 50px rgba(0,0,0,.12),0 0 36px color-mix(in srgb,var(--theme-glow) 45%,transparent);
+}
+.avz-profile-cover-art{background:radial-gradient(ellipse at 12% 15%,color-mix(in srgb,var(--theme-primary) 42%,transparent),transparent 38%),radial-gradient(ellipse at 72% 12%,color-mix(in srgb,var(--theme-primary) 20%,transparent),transparent 35%),linear-gradient(125deg,var(--theme-dark),color-mix(in srgb,var(--theme-primary) 12%,#10120e) 38%,#080b08 100%);transition:background .6s ease}
+.avz-profile-cover-glow{border-color:color-mix(in srgb,var(--theme-primary) 32%,transparent);box-shadow:0 0 0 32px color-mix(in srgb,var(--theme-primary) 5%,transparent),0 0 0 64px color-mix(in srgb,var(--theme-primary) 3%,transparent);transition:border-color .6s ease,box-shadow .6s ease}
+.avz-profile-avatar-ring{background:conic-gradient(from 0deg,var(--theme-light),var(--theme-primary),color-mix(in srgb,var(--theme-primary) 30%,white),var(--theme-dark),var(--theme-light));box-shadow:0 0 24px var(--theme-glow);transition:background .6s ease,box-shadow .6s ease}
+.avz-profile-avatar button{background:var(--theme-primary)!important;color:var(--theme-text)!important;box-shadow:0 0 14px var(--theme-glow)!important;transition:background .6s ease,color .6s ease,box-shadow .6s ease}
+.avz-profile-stats>span,.avz-profile-stats>a{border-color:color-mix(in srgb,var(--theme-primary) 20%,var(--line));transition:transform .22s ease,border-color .6s ease,box-shadow .6s ease,background .6s ease}
+.avz-profile-stats>span:hover,.avz-profile-stats>a:hover{border-color:color-mix(in srgb,var(--theme-primary) 55%,var(--line));box-shadow:0 8px 24px var(--theme-glow)}
+.profile-page .avz-profile-header .profile-header-actions .btn:not(.secondary){background:var(--theme-primary);color:var(--theme-text);border-color:transparent;box-shadow:0 5px 20px var(--theme-glow);transition:background .6s ease,color .6s ease,box-shadow .6s ease,transform .2s ease}
+.profile-page .avz-profile-header .profile-header-actions .btn:not(.secondary):hover{box-shadow:0 8px 30px var(--theme-glow);transform:translateY(-2px)}
+.profile-page .profile-content-tabs{border-color:color-mix(in srgb,var(--theme-primary) 22%,var(--line));transition:border-color .6s ease}
+.profile-tabs-indicator{background:color-mix(in srgb,var(--theme-primary) 14%,var(--panel));border-color:color-mix(in srgb,var(--theme-primary) 42%,transparent);box-shadow:0 0 20px color-mix(in srgb,var(--theme-glow) 45%,transparent);transition:transform .34s cubic-bezier(.2,.8,.2,1),background .6s ease,border-color .6s ease}
+.avz-verified-shimmer{color:var(--theme-primary);filter:drop-shadow(0 0 7px var(--theme-glow));transition:color .6s ease,filter .6s ease}
+.profile-page .avz-profile-header .profile-header-actions .btn.secondary:hover,.profile-page .avz-profile-header .profile-header-actions .icon-button:hover{border-color:color-mix(in srgb,var(--theme-primary) 45%,var(--line));box-shadow:0 0 18px var(--theme-glow)}
+@media(prefers-reduced-motion:reduce){.profile-page .avz-profile-header,.avz-profile-cover-art,.avz-profile-cover-glow,.avz-profile-avatar-ring,.avz-profile-avatar button,.avz-profile-stats>span,.avz-profile-stats>a,.profile-tabs-indicator,.avz-verified-shimmer{transition:none!important}}
