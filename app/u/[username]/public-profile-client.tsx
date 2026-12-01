@@ -323,7 +323,7 @@ export default function PublicProfileClient({
         </details>
       </header>
 
-      <section className="public-profile-wrap">
+      <section className="public-profile-wrap" style={cssThemeVariables(themeColors)} data-profile-theme={themeColors ? "avatar" : "default"}>
         <ProfileHeader profile={profile} avatar={avatar} stats={stats}
           followersHref={"/connections/followers?user=" + encodeURIComponent(profile.username)}
           followingHref={"/connections/following?user=" + encodeURIComponent(profile.username)}
