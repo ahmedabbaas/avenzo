@@ -21,6 +21,7 @@ type PublicProfile = {
   website?: string | null;
   verified?: boolean;
   created_at?: string;
+  theme_colors?: import("../../../features/social/lib/avatar-theme").AvatarTheme | null;
 };
 
 type PublicPost = {
