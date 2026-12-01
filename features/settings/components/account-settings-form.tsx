@@ -4,7 +4,7 @@
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { extractAvatarTheme, resolveAvatarTheme, themeFromHex, type AvatarTheme } from "../../social/lib/avatar-theme";
+import { DEFAULT_THEME_COLORS, extractThemeFromImage, resolveProfileTheme, themeFromAccent, type ThemeColors } from "../../social/lib/profile-theme";
 import { createClient } from "../../../lib/supabase/client";
 import {
   AVATAR_MAX_BYTES,
@@ -102,8 +102,8 @@ export default function AccountSettingsForm({
   const t = useUiTranslation();
 
   const [profile, setProfile] = useState(initialProfile);
-  const [themeColors, setThemeColors] = useState<AvatarTheme>(resolveAvatarTheme(initialProfile.theme_colors));
-  const [customAccent, setCustomAccent] = useState(initialProfile.theme_colors?.custom || initialProfile.theme_colors?.primary || "#c6ff45");
+  const [themeColors, setThemeColors] = useState<ThemeColors>(resolveProfileTheme(initialProfile.theme_colors));
+  const [customAccent, setCustomAccent] = useState(initialProfile.theme_colors?.mode === "custom" ? initialProfile.theme_colors.primary : "#c6ff45");
   const legacyThemeAttempted = useRef(false);
   const [privacy, setPrivacy] = useState(initialPrivacy);
   const [name, setName] = useState(initialProfile.display_name);
@@ -207,7 +207,7 @@ export default function AccountSettingsForm({
   }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
 
   async function setAccentMode(mode: "auto" | "custom") {
-    const next = mode === "custom" ? themeFromHex(customAccent, "custom", customAccent) : resolveAvatarTheme({ ...themeColors, mode: "auto", custom: customAccent });
+    const next = mode === "custom" ? { ...themeFromAccent(customAccent, "custom", "custom"), auto: profile.theme_colors?.auto || themeColors } : { ...(profile.theme_colors?.auto || themeColors), mode: "auto" as const };
     setThemeColors(next);
     const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
     if (error) setProfileStatus("Could not save profile accent.");
@@ -216,7 +216,7 @@ export default function AccountSettingsForm({
   async function updateCustomAccent(hex: string) {
     setCustomAccent(hex);
     if (themeColors.mode !== "custom") return;
-    const next = themeFromHex(hex, "custom", hex);
+    const next = { ...themeFromAccent(hex, "custom", "custom"), auto: profile.theme_colors?.auto || themeColors };
     setThemeColors(next);
     const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
     if (!error) setProfile((current) => ({ ...current, theme_colors: next }));
@@ -355,7 +355,7 @@ export default function AccountSettingsForm({
       if (error) throw error;
 
       setProfile(data as AccountProfile);
-      setThemeColors(resolveAvatarTheme((data as AccountProfile).theme_colors));
+      setThemeColors(resolveProfileTheme((data as AccountProfile).theme_colors));
       setUsername(data.username);
       setSavedUsername(data.username);
       setUsernameState("idle");
