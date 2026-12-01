@@ -55,7 +55,7 @@
     filter: blur(36px); opacity: .9; transform: translate3d(0,0,0);
     animation: avz-ambient-drift 22s ease-in-out infinite alternate;
   }
-  .avz-ui { color: var(--avz-ink); font-family: var(--avz-font-body); }
+  body.avz-ambient > * { position: relative; z-index: 1; }\n  .avz-ui { color: var(--avz-ink); font-family: var(--avz-font-body); }
   .avz-card {
     background: linear-gradient(155deg, rgba(255,255,255,.035), transparent 42%), var(--avz-surface);
     border: 1px solid var(--avz-line); border-radius: var(--avz-radius-lg);
@@ -98,8 +98,8 @@
   .avz-modal__header,.avz-modal__footer { padding:18px 20px; border-bottom:1px solid var(--avz-line); }
   .avz-modal__footer { border-bottom:0; border-top:1px solid var(--avz-line); }
   .avz-modal__body { padding:20px; }
-  .avz-toast { display:flex; align-items:center; gap:12px; padding:13px 16px; border-radius:14px; background:var(--avz-surface-solid); border:1px solid var(--avz-line-strong); box-shadow:var(--avz-shadow-float); animation:avz-toast-in 260ms var(--avz-ease-out) both; }
-  .avz-toast--success { border-color:rgba(94,225,155,.34); } .avz-toast--error { border-color:rgba(255,107,118,.38); }
+  .avz-toast-stack { position:fixed; z-index:1100; right:20px; bottom:20px; display:grid; gap:10px; width:min(360px,calc(100vw - 32px)); pointer-events:none; }\n  .avz-toast { display:flex; align-items:center; gap:12px; padding:13px 16px; border-radius:14px; background:var(--avz-surface-solid); border:1px solid var(--avz-line-strong); box-shadow:var(--avz-shadow-float); animation:avz-toast-in 260ms var(--avz-ease-out) both; }
+  .avz-toast--success { border-color:rgba(94,225,155,.34); } .avz-toast--error { border-color:rgba(255,107,118,.38); }\n  .avz-badge[data-tone="success"] { color:var(--avz-success); border-color:rgba(94,225,155,.25); } .avz-badge[data-tone="danger"] { color:var(--avz-danger); border-color:rgba(255,107,118,.25); }
   .avz-reveal { animation:avz-reveal 520ms var(--avz-ease-out) both; }
   .avz-stagger > * { animation:avz-reveal 420ms var(--avz-ease-out) both; }
   .avz-stagger > *:nth-child(2) { animation-delay:50ms; } .avz-stagger > *:nth-child(3) { animation-delay:100ms; }
