@@ -10,7 +10,7 @@ import { initialsAvatar } from "../../../features/social/lib/profile";
 import ProfileHeader from "../../../features/social/components/profile-header";
 import Icon from "../../../features/social/components/icon";
 import ProfileHighlightsRow from "../../../features/social/components/profile-highlights-row";
-import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";
+import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";\nimport type { ThemeColors } from "../../../features/social/lib/profile-theme";
 
 type PublicProfile = {
   id: string;
@@ -310,7 +310,7 @@ export default function PublicProfileClient({
       </header>
 
       <section className="public-profile-wrap">
-        <ProfileHeader profile={profile} avatar={avatar} stats={stats} themeColors={profile.theme_colors}
+        <ProfileHeader profile={profile} avatar={avatar} stats={stats} profileId={profile.id} themeColors={profile.theme_colors}
           followersHref={"/connections/followers?user=" + encodeURIComponent(profile.username)}
           followingHref={"/connections/following?user=" + encodeURIComponent(profile.username)}
           notice={notice}
