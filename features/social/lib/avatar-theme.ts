@@ -17,7 +17,7 @@ function rgbToHsl(r: number, g: number, b: number) {
   let h = 0, s = 0, l = (max + min) / 2;
   if (d) {
     s = d / (1 - Math.abs(2 * l - 1));
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0) / 6;
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
     else if (max === g) h = ((b - r) / d + 2) / 6;
     else h = ((r - g) / d + 4) / 6;
   }
