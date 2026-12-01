@@ -52,7 +52,8 @@ export default function ProfileHeader({
     "--theme-dark": theme.dark,
     "--theme-light": theme.light,
     "--theme-glow": theme.glow,
-    "--theme-background": theme.background,\n    "--theme-bg": theme.background,
+    "--theme-background": theme.background,
+    "--theme-bg": theme.background,
     "--theme-text": theme.text,
   } as CSSProperties;
 
