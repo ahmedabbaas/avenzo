@@ -9,6 +9,14 @@ export type AvatarTheme = {
   text: "#000000" | "#ffffff";
 };
 
+type Swatch = {
+  hex: string;
+  saturation: number;
+  lightness: number;
+  hue: number;
+  weight: number;
+};
+
 const DEFAULT_THEME: AvatarTheme = {
   primary: "#c9f34e", dark: "#769522", light: "#d8f889",
   glow: "rgba(201,243,78,.42)", background: "#111608", text: "#000000",
