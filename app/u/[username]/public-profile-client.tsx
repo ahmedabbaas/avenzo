@@ -92,7 +92,7 @@ export default function PublicProfileClient({
     void extractAvatarTheme(profile.avatar_url).then(async (theme) => {
       if (cancelled) return;
       setThemeColors(theme);
-      const { error } = await supabase.from("profiles").update({ theme_colors: theme }).eq("id", profile.id).is("theme_colors", null);
+      const { error } = await supabase.rpc("cache_profile_theme", { target_user: profile.id, colors: theme });
       if (error) console.warn("AVENZO profile theme cache could not be saved", error.message);
     }).catch(() => undefined);
     return () => { cancelled = true; };
