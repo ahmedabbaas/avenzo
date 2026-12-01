@@ -70,7 +70,7 @@ export async function extractAvatarTheme(source:string|Blob):Promise<AvatarTheme
 }
 export function cssThemeVariables(theme?:AvatarTheme|null){
   const t=theme||DEFAULT_THEME;
-  return {"--theme-primary":t.primary,"--theme-dark":t.dark,"--theme-light":t.light,"--theme-glow":t.glow,"--theme-background":t.background,"--theme-text":t.text} as CSSProperties;
+  return {"--theme-primary":t.primary,"--theme-dark":t.dark,"--theme-primary-dark":t.dark,"--theme-light":t.light,"--theme-primary-light":t.light,"--theme-glow":t.glow,"--theme-background":t.background,"--theme-tinted-bg":t.background,"--theme-text":t.text} as CSSProperties;
 }
 export function isValidAvatarTheme(value:unknown):value is AvatarTheme{
   if(!value||typeof value!=="object")return false;const t=value as AvatarTheme;
