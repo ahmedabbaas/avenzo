@@ -610,7 +610,7 @@ export default function HomeClient({
       secondaryTimerRef.current = null;
       if (!mountedRef.current) return;
       setSavedPanelPrimed(true);
-      ["/messages", "/messages/groups", "/reels", "/settings", "/settings/app", "/settings/account", "/settings/follow-requests", "/settings/close-friends", "/settings/archive", "/settings/blocked", "/channels"].forEach((path) => router.prefetch(path));
+      ["/messages", "/reels", "/profile"].forEach((path) => router.prefetch(path));
       void Promise.allSettled([
         loadProfile(),
         loadStats(),
