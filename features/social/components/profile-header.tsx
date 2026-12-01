@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, CSSProperties } from "react";\nimport { createClient } from "../../../lib/supabase/client";\nimport { extractThemeFromImage } from "../lib/profile-theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AvatarImage from "./avatar-image";
@@ -42,7 +42,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   notice?: string;
   verified?: boolean;
 }) {
-  const website = normalizeProfileWebsite(profile.website);\n  const theme = resolveAvatarTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as React.CSSProperties;\n  const theme = profile.theme_colors || DEFAULT_THEME_COLORS;\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as React.CSSProperties;
+  const website = normalizeProfileWebsite(profile.website);\n  const theme = resolveAvatarTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as React.CSSProperties;\n  const [theme, setTheme] = useState<ThemeColors>(profile.theme_colors || DEFAULT_THEME_COLORS);\n  useEffect(() => {\n    if (profile.theme_colors) { setTheme(profile.theme_colors); return; }\n    let active = true;\n    void extractThemeFromImage(avatar).then(async colors => {\n      if (!active) return; setTheme(colors);\n      if (themeOwner && profileId && colors.source === "avatar") {\n        const client = createClient();\n        await client.from("profiles").update({ theme_colors: colors }).eq("id", profileId);\n      }\n    });\n    return () => { active = false; };\n  }, [avatar, profile.theme_colors, profileId, themeOwner]);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as CSSProperties;
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);
   const following = useAnimatedStat(stats.following);
