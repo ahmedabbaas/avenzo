@@ -274,6 +274,8 @@ export default function PublicProfileClient({
 
   const avatar =
     profile.avatar_url || initialsAvatar(profile.display_name);
+  const profileTheme = resolveProfileTheme(profile.theme_colors);
+  const profileThemeStyle = { "--theme-primary": profileTheme.primary, "--theme-dark": profileTheme.dark, "--theme-light": profileTheme.light, "--theme-glow": profileTheme.glow, "--theme-background": profileTheme.background, "--theme-text": profileTheme.text } as CSSProperties;
 
   return (
     <main className="public-profile-shell profile-page profile-page-external" style={profileThemeStyle}>
