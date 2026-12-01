@@ -9,6 +9,7 @@ import "./avenzo-2.1.css";
 import "./avenzo-design-system-v3.css";
 import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
 import NetworkStatus from "../components/network-status";
+import ServiceWorkerRegister from "../components/service-worker-register";
 import AuthenticatedRuntime from "../components/authenticated-runtime";
 import BrandConfigBootstrap from "../components/brand-config-bootstrap";
 import { createClient } from "../lib/supabase/server";
@@ -84,6 +85,7 @@ export default function RootLayout({
         <BrandConfigBootstrap />
         <AuthenticatedRuntime />
         <NetworkStatus />
+        <ServiceWorkerRegister />
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
