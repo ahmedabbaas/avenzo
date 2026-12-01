@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import EmptyState from "./empty-state";
@@ -12,6 +12,8 @@ import Icon from "./icon";
 import TaggedPostsGrid from "./tagged-posts-grid";
 import ProfileHighlightsRow from "./profile-highlights-row";
 import ProfileSavedGrid from "./profile-saved-grid";
+import { createClient } from "../../../lib/supabase/client";
+import { extractAvatarTheme, cssThemeVariables, type AvatarTheme } from "../lib/avatar-theme";
 
 export default function ProfileView({
   profile,
@@ -37,6 +39,20 @@ export default function ProfileView({
   onCreate?: () => void;
 }) {
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [themeColors, setThemeColors] = useState<AvatarTheme | null>(profile.theme_colors || null);
+  useEffect(() => {
+    setThemeColors(profile.theme_colors || null);
+    if (profile.theme_colors || !profile.avatar_url) return;
+    let cancelled = false;
+    void extractAvatarTheme(profile.avatar_url).then(async (theme) => {
+      if (cancelled) return;
+      setThemeColors(theme);
+      const { error } = await supabase.from("profiles").update({ theme_colors: theme }).eq("id", profile.id).is("theme_colors", null);
+      if (error) console.warn("AVENZO profile theme cache could not be saved", error.message);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
   const [tab, setTab] =
     useState<"posts" | "reels" | "saved" | "tagged">("posts");
   const [shareLabel, setShareLabel] = useState("Share Profile");
@@ -96,7 +112,7 @@ export default function ProfileView({
   }
 
   return (
-    <div className="profile-page">
+    <div className="profile-page" style={cssThemeVariables(themeColors)} data-profile-theme={themeColors ? "avatar" : "default"}>
       <ProfileHeader profile={profile} avatar={avatarFor(profile)} stats={stats}
         followersHref="/connections/followers" followingHref="/connections/following"
         onAddStory={onCreateStory}
