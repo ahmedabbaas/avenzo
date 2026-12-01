@@ -7,6 +7,7 @@ export type ThemeColors = {
   background: string;
   text: "#111" | "#fff";
   source?: "avatar" | "custom" | "fallback";
+  auto?: ThemeColors;
 };
 
 const DEFAULT_GREEN = "#b7ff42";
