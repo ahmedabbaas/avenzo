@@ -16933,3 +16933,29 @@ html body .profile-page .avz-profile-stats{margin-top:64px!important;}
 @keyframes avenzo-network-banner-in { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:translateY(0); } }
 @keyframes avenzo-network-pulse { 50% { opacity:.5; transform:scale(.85); } }
 @media (prefers-reduced-motion:reduce) { .network-status-banner,.network-status-dot { animation:none; } }
+
+
+/* App-router fallback skeleton: preserves the shell geometry during route transitions. */
+.avenzo-route-loading{min-height:100dvh;padding:16px clamp(12px,4vw,48px);background:var(--bg);color:var(--text)}
+.avenzo-route-loading-brand{display:flex;align-items:center;gap:10px;height:52px;margin:0 auto 28px;max-width:1280px}
+.avenzo-route-loading-brand b{letter-spacing:.04em}
+.avenzo-route-loading-layout{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,660px) minmax(180px,300px);gap:clamp(14px,3vw,36px);max-width:1280px;margin:auto}
+.avenzo-route-loading-layout aside,.avenzo-route-loading-title,.avenzo-route-loading-stories i,.avenzo-route-loading article,.avenzo-route-loading-media,.avenzo-route-loading article header i,.avenzo-route-loading article header span,.avenzo-route-loading article footer i{background:linear-gradient(110deg,var(--panel) 20%,var(--panel-2) 45%,var(--panel) 70%);background-size:220% 100%;animation:avenzo-skeleton-shimmer 1.35s ease-in-out infinite;border:1px solid var(--line);border-radius:14px}
+.avenzo-route-loading-layout>aside{height:540px;padding:18px;display:flex;flex-direction:column;gap:12px;background:transparent;border:0}
+.avenzo-route-loading-layout>aside i{height:42px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.avenzo-route-loading-title{height:38px;width:180px;margin:8px 0 24px}
+.avenzo-route-loading-stories{display:flex;gap:14px;margin-bottom:20px}
+.avenzo-route-loading-stories i{width:62px;height:62px;border-radius:50%;flex:0 0 62px}
+.avenzo-route-loading article{overflow:hidden;padding:14px;margin-bottom:18px}
+.avenzo-route-loading article header{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.avenzo-route-loading article header i{width:38px;height:38px;border-radius:50%;flex:none}
+.avenzo-route-loading article header span{height:14px;width:42%;border-radius:8px}
+.avenzo-route-loading-media{height:clamp(220px,42vw,440px);border-radius:12px}
+.avenzo-route-loading article footer{display:flex;gap:10px;margin-top:12px}
+.avenzo-route-loading article footer i{height:24px;width:28px}
+.avenzo-route-loading-secondary .avenzo-route-loading-media{height:180px}
+.avenzo-route-loading-right i{display:block;height:120px;margin-bottom:16px}
+@keyframes avenzo-skeleton-shimmer{to{background-position:-220% 0}}
+@media(max-width:1000px){.avenzo-route-loading-layout{grid-template-columns:0 minmax(0,660px) 0;justify-content:center}.avenzo-route-loading-layout>aside,.avenzo-route-loading-right{display:none}}
+@media(max-width:600px){.avenzo-route-loading{padding:10px}.avenzo-route-loading-brand{margin-bottom:14px}.avenzo-route-loading-title{height:30px;margin:8px 0 14px}.avenzo-route-loading-stories i{width:52px;height:52px;flex-basis:52px}.avenzo-route-loading article{padding:10px}.avenzo-route-loading-media{height:68vw}}
+@media(prefers-reduced-motion:reduce){.avenzo-route-loading-layout>*{animation:none!important}}
