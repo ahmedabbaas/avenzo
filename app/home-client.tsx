@@ -46,6 +46,7 @@ import {
   fetchSavedPostIds,
   fetchStories,
   fetchUnreadActivityCount,
+  type FeedPostsPage,
 } from "../features/social/data/queries";
 import ActivityPanel from "../features/social/components/activity-panel";
 import AvatarImage from "../features/social/components/avatar-image";
@@ -1392,6 +1393,7 @@ export default function HomeClient({
   }
 
   async function signOut() {
+    await clearPersistedCache();
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();
