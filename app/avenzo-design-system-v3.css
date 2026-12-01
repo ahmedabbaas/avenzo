@@ -225,3 +225,5 @@ body{font-family:var(--avz-font)}
 .profile-accent-picker input[type=color]{width:38px;height:34px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
 .profile-accent-settings .btn.active{border-color:var(--theme-primary,#c6ff45);box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-primary,#c6ff45) 24%,transparent)}
 @media(max-width:680px){.profile-accent-settings{grid-template-columns:1fr 1fr}.profile-accent-copy{grid-column:1/3}.profile-accent-picker{grid-column:1/3;justify-content:space-between}}
+
+.avz-dynamic-profile-theme .avz-profile-avatar-ring:before{background:conic-gradient(from 0deg,var(--theme-primary),var(--theme-dark),var(--theme-light),var(--theme-glow),var(--theme-primary));}
