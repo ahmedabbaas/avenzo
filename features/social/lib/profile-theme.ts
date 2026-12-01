@@ -51,16 +51,21 @@ function accentFromHex(input: string) {
   // Saturation/lightness bounds avoid gray, near-black and neon-white accents.
   const sat=Math.max(.56,Math.min(.86,hsl.s));
   const light=Math.max(.47,Math.min(.62,hsl.l));
-  return rgbHex(...Object.values(hslRgb(hsl.h,sat,light)) as [number,number,number]);
+  const result=hslRgb(hsl.h,sat,light);
+  return rgbHex(result.r,result.g,result.b);
 }
 export function themeFromAccent(input: string, mode: "auto"|"custom" = "custom", source: ThemeColors["source"]="custom"): ThemeColors {
   const primary=accentFromHex(/^#[0-9a-f]{6}$/i.test(input)?input:DEFAULT_GREEN);
-  const hsl=rgbHsl(...Object.values(hexRgb(primary)) as [number,number,number]);
-  const dark=rgbHex(...Object.values(hslRgb(hsl.h,Math.max(.58,hsl.s),.27)) as [number,number,number]);
-  const light=rgbHex(...Object.values(hslRgb(hsl.h,Math.min(.9,hsl.s),.78)) as [number,number,number]);
-  const background=rgbHex(...Object.values(hslRgb(hsl.h,Math.min(.45,hsl.s*.48),.055)) as [number,number,number]);
+  const primaryRgb=hexRgb(primary);
+  const hsl=rgbHsl(primaryRgb.r,primaryRgb.g,primaryRgb.b);
+  const darkRgb=hslRgb(hsl.h,Math.max(.58,hsl.s),.27);
+  const lightRgb=hslRgb(hsl.h,Math.min(.9,hsl.s),.78);
+  const bgRgb=hslRgb(hsl.h,Math.min(.45,hsl.s*.48),.055);
+  const dark=rgbHex(darkRgb.r,darkRgb.g,darkRgb.b);
+  const light=rgbHex(lightRgb.r,lightRgb.g,lightRgb.b);
+  const background=rgbHex(bgRgb.r,bgRgb.g,bgRgb.b);
   const text=contrast(primary,"#111111")>=contrast(primary,"#ffffff")?"#111":"#fff";
-  return {mode,primary,dark,light,glow:"rgba("+hexRgb(primary).r+","+hexRgb(primary).g+","+hexRgb(primary).b+",.32)",background,text,source};
+  return {mode,primary,dark,light,glow:"rgba("+primaryRgb.r+","+primaryRgb.g+","+primaryRgb.b+",.32)",background,text,source};
 }
 export const DEFAULT_THEME_COLORS=themeFromAccent(DEFAULT_GREEN,"auto","fallback");
 
