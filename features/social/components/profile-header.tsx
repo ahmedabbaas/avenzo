@@ -8,7 +8,7 @@ import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
 import type { ProfileStats } from "../types";
-import { DEFAULT_THEME_COLORS, extractThemeFromImage, resolveProfileTheme, type ThemeColors } from "../lib/profile-theme";
+import { extractThemeFromImage, resolveProfileTheme, type ThemeColors } from "../lib/profile-theme";
 
 function useAnimatedStat(value: number) {
   const [count, setCount] = useState(0);
