@@ -10,7 +10,8 @@ import { initialsAvatar } from "../../../features/social/lib/profile";
 import ProfileHeader from "../../../features/social/components/profile-header";
 import Icon from "../../../features/social/components/icon";
 import ProfileHighlightsRow from "../../../features/social/components/profile-highlights-row";
-import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";\nimport type { ThemeColors } from "../../../features/social/lib/profile-theme";
+import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";
+import type { ThemeColors } from "../../../features/social/lib/profile-theme";
 
 type PublicProfile = {
   id: string;
