@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import BrandLogo from "../../../components/brand-logo";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 import UserMediaImage from "../../../features/social/components/user-media-image";
@@ -10,7 +10,8 @@ import { initialsAvatar } from "../../../features/social/lib/profile";
 import ProfileHeader from "../../../features/social/components/profile-header";
 import Icon from "../../../features/social/components/icon";
 import ProfileHighlightsRow from "../../../features/social/components/profile-highlights-row";
-import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";\nimport { resolveProfileTheme } from "../../../features/social/lib/profile-theme";
+import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";
+import { resolveProfileTheme } from "../../../features/social/lib/profile-theme";
 
 type PublicProfile = {
   id: string;
