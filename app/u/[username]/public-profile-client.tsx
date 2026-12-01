@@ -11,6 +11,7 @@ import ProfileHeader from "../../../features/social/components/profile-header";
 import Icon from "../../../features/social/components/icon";
 import ProfileHighlightsRow from "../../../features/social/components/profile-highlights-row";
 import TaggedPostsGrid from "../../../features/social/components/tagged-posts-grid";
+import { extractAvatarTheme, cssThemeVariables, type AvatarTheme } from "../../../features/social/lib/avatar-theme";
 
 type PublicProfile = {
   id: string;
@@ -18,6 +19,7 @@ type PublicProfile = {
   display_name: string;
   bio: string;
   avatar_url: string | null;
+  theme_colors?: AvatarTheme | null;
   website?: string | null;
   verified?: boolean;
   created_at?: string;
@@ -82,6 +84,19 @@ export default function PublicProfileClient({
   const supabase = useMemo(() => createClient(), []);
 
   const [followState, setFollowState] = useState(initialFollowState);
+  const [themeColors, setThemeColors] = useState<AvatarTheme | null>(profile.theme_colors || null);
+  useEffect(() => {
+    setThemeColors(profile.theme_colors || null);
+    if (profile.theme_colors || !profile.avatar_url) return;
+    let cancelled = false;
+    void extractAvatarTheme(profile.avatar_url).then(async (theme) => {
+      if (cancelled) return;
+      setThemeColors(theme);
+      const { error } = await supabase.from("profiles").update({ theme_colors: theme }).eq("id", profile.id).is("theme_colors", null);
+      if (error) console.warn("AVENZO profile theme cache could not be saved", error.message);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
   const following = followState === "following";
   const requested = followState === "requested";
   const [contentTab, setContentTab] =
