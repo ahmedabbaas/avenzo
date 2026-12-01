@@ -7,6 +7,7 @@ export type Screen =
   | "profile";
 
 export type Profile = {
+  theme_colors?: import("./lib/avatar-theme").AvatarTheme | null;
   id: string;
   username: string;
   display_name: string;
