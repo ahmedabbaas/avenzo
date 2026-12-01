@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
+import { cssThemeVariables } from "../lib/avatar-theme";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
 import type { ProfileStats } from "../types";
 
 export default function ProfileHeader({ profile, avatar, stats, followersHref, followingHref, actions, onAddStory, notice }: {
-  profile: { username: string; display_name: string; bio: string; website?: string | null };
+  profile: { username: string; display_name: string; bio: string; website?: string | null; theme_colors?: import("../lib/avatar-theme").AvatarTheme | null };
   avatar: string;
   stats: ProfileStats;
   followersHref: string;
@@ -18,7 +19,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   notice?: string;
 }) {
   const website = normalizeProfileWebsite(profile.website);
-  return <section className="profile-header-premium" aria-label="Profile overview">
+  return <section className="profile-header-premium" aria-label="Profile overview" style={cssThemeVariables(profile.theme_colors)}>
     <div className="profile-header-avatar">
       <AvatarImage src={avatar} alt={profile.display_name} size={180} />
       {onAddStory && <button type="button" aria-label="Add moment" onClick={onAddStory}><Icon name="plus" size={18} /></button>}
