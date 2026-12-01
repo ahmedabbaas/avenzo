@@ -310,7 +310,7 @@ export default function PublicProfileClient({
       </header>
 
       <section className="public-profile-wrap">
-        <ProfileHeader profile={profile} avatar={avatar} stats={stats}
+        <ProfileHeader profile={profile} avatar={avatar} stats={stats} themeColors={profile.theme_colors}
           followersHref={"/connections/followers?user=" + encodeURIComponent(profile.username)}
           followingHref={"/connections/following?user=" + encodeURIComponent(profile.username)}
           notice={notice}
