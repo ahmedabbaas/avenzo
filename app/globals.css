@@ -823,7 +823,7 @@ img{max-width:100%}
 .report-count{text-align:right;color:#626d75;font-size:9px;margin-top:5px}
 
 /* Product-quality accessibility + interaction pass */
-.skip-link{position:fixed;left:16px;top:12px;z-index:9999;transform:translateY(-180%);background:#f6f7f8;color:#080a0c;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;transition:transform .18s ease}.skip-link:focus{transform:translateY(0)}
+.skip-link{position:fixed;left:16px;top:12px;z-index:9999;transform:translateY(-180%);background:#f6f7f8;color:#080a0c;padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none;transition:transform .18s ease}.skip-link:focus:not(:focus-visible){transform:translateY(-180%)}.skip-link:focus-visible{transform:translateY(0);outline:3px solid #c9ff55;outline-offset:3px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 a,button,input,textarea,select{touch-action:manipulation}
 button,a{-webkit-tap-highlight-color:transparent}
