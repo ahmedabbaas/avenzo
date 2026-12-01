@@ -18,7 +18,7 @@ import { groupStoriesForTray } from "../features/social/lib/story-tray";
 import { sortFeedPosts, type FeedSortMode } from "../features/social/lib/feed-ranking";
 import { createActionGate } from "../features/social/lib/action-gate";
 import { createClient } from "../lib/supabase/client";
-import { readPersistedCache, writePersistedCache } from "../features/social/lib/persisted-cache";
+import { readPersistedCache, writePersistedCache, clearPersistedCache } from "../features/social/lib/persisted-cache";
 import { fetchInboxPair } from "../features/messages/data";
 import {
   createPostComment,
