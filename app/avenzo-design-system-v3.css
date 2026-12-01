@@ -160,3 +160,19 @@ body{font-family:var(--avz-font)}
 .avz-profile-avatar-ring{position:relative;background:transparent;isolation:isolate;animation:none!important;}
 .avz-profile-avatar-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#baff42,#5bc91a,#e1ff87,#83e12c,#baff42);animation:avz-avatar-ring-rotate 8s linear infinite;z-index:-1;}
 .avz-profile-avatar-ring>img,.avz-profile-avatar-ring>div{position:relative;z-index:1;background:var(--panel);}
+
+/* Dynamic avatar-derived profile theme */
+.avz-dynamic-profile-theme{--theme-primary:#c6ff45;--theme-dark:#24390b;--theme-light:#e3ff9c;--theme-glow:#baff42;--theme-bg:#080d04;--theme-text:#10150a;transition:background .6s ease,border-color .6s ease,box-shadow .6s ease}
+.avz-dynamic-profile-theme .avz-profile-cover-art{background:radial-gradient(ellipse at 12% 15%,color-mix(in srgb,var(--theme-primary) 48%,transparent),transparent 38%),radial-gradient(ellipse at 72% 12%,color-mix(in srgb,var(--theme-primary) 22%,transparent),transparent 35%),linear-gradient(125deg,var(--theme-bg),var(--theme-dark) 45%,#070907 100%);transition:background .6s ease}
+.avz-dynamic-profile-theme .avz-profile-cover-glow{border-color:color-mix(in srgb,var(--theme-primary) 38%,transparent);box-shadow:0 0 0 32px color-mix(in srgb,var(--theme-primary) 7%,transparent),0 0 0 64px color-mix(in srgb,var(--theme-primary) 4%,transparent);transition:border-color .6s ease,box-shadow .6s ease}
+.avz-dynamic-profile-theme .avz-profile-avatar-ring{background:conic-gradient(from 0deg,var(--theme-primary),var(--theme-dark),var(--theme-light),var(--theme-glow),var(--theme-primary));box-shadow:0 0 26px color-mix(in srgb,var(--theme-glow) 30%,transparent);transition:background .6s ease,box-shadow .6s ease}
+.avz-dynamic-profile-theme .avz-profile-avatar>button{background:var(--theme-primary);color:var(--theme-text);box-shadow:0 0 14px color-mix(in srgb,var(--theme-glow) 45%,transparent);transition:background .6s ease,color .6s ease}
+.avz-dynamic-profile-theme .avz-profile-stats>span,.avz-dynamic-profile-theme .avz-profile-stats>a{border-color:color-mix(in srgb,var(--theme-primary) 22%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--theme-primary) 9%,transparent);transition:border-color .6s ease,box-shadow .6s ease,transform .22s ease}
+.avz-dynamic-profile-theme .avz-profile-stats>span:hover,.avz-dynamic-profile-theme .avz-profile-stats>a:hover{border-color:color-mix(in srgb,var(--theme-primary) 55%,transparent);box-shadow:0 10px 24px color-mix(in srgb,var(--theme-glow) 10%,transparent)}
+.avz-dynamic-profile-theme .profile-header-actions .btn:not(.secondary){background:var(--theme-primary);color:var(--theme-text);border-color:color-mix(in srgb,var(--theme-primary) 70%,transparent);box-shadow:0 8px 24px color-mix(in srgb,var(--theme-glow) 16%,transparent);transition:background .6s ease,color .6s ease,box-shadow .6s ease}
+.avz-dynamic-profile-theme .profile-header-actions .btn:not(.secondary):hover{box-shadow:0 0 26px color-mix(in srgb,var(--theme-glow) 32%,transparent)}
+.avz-dynamic-profile-theme .avz-verified-shimmer{color:var(--theme-primary);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--theme-glow) 42%,transparent))}
+.profile-page .avz-dynamic-profile-theme~.profile-content-tabs .profile-tabs-indicator{background:color-mix(in srgb,var(--theme-primary) 14%,var(--panel));border-color:color-mix(in srgb,var(--theme-primary) 48%,transparent)}
+.profile-page .avz-dynamic-profile-theme~.profile-content-tabs button.active{color:var(--theme-primary)}
+.profile-page .avz-dynamic-profile-theme~.profile-content-tabs button.active svg{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--theme-glow) 35%,transparent))}
+@media(prefers-reduced-motion:reduce){.avz-dynamic-profile-theme,.avz-dynamic-profile-theme *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
