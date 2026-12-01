@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
@@ -587,7 +587,7 @@ export default function AccountSettingsForm({
             <input type="file" accept="image/*" onChange={chooseAvatar} />
           </label>
         </div>
-        <div className="profile-accent-settings">
+        <div className="profile-accent-settings" style={{ "--theme-primary": themeColors.primary, "--theme-glow": themeColors.glow, "--theme-text": themeColors.text } as CSSProperties}>
           <div className="profile-accent-copy">
             <strong>Profile color theme</strong>
             <small>Automatically picks an accent from your profile picture. You can override it.</small>
