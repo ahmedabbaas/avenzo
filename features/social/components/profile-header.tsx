@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
 import { formatProfileStat, normalizeProfileWebsite } from "../lib/profile";
-import type { ProfileStats } from "../types";\nimport { DEFAULT_THEME_COLORS, type ThemeColors } from "../lib/profile-theme";
+import type { ProfileStats } from "../types";\nimport { resolveAvatarTheme, type AvatarTheme } from "../lib/avatar-theme";\nimport { DEFAULT_THEME_COLORS, type ThemeColors } from "../lib/profile-theme";
 
 function useAnimatedStat(value: number) {
   const [count, setCount] = useState(0);
@@ -42,7 +42,7 @@ export default function ProfileHeader({ profile, avatar, stats, followersHref, f
   notice?: string;
   verified?: boolean;
 }) {
-  const website = normalizeProfileWebsite(profile.website);\n  const theme = profile.theme_colors || DEFAULT_THEME_COLORS;\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as React.CSSProperties;
+  const website = normalizeProfileWebsite(profile.website);\n  const theme = resolveAvatarTheme(themeColors);\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-bg": theme.background, "--theme-text": theme.text } as React.CSSProperties;\n  const theme = profile.theme_colors || DEFAULT_THEME_COLORS;\n  const themeStyle = { "--theme-primary": theme.primary, "--theme-dark": theme.dark, "--theme-light": theme.light, "--theme-glow": theme.glow, "--theme-background": theme.background, "--theme-text": theme.text } as React.CSSProperties;
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);
   const following = useAnimatedStat(stats.following);
