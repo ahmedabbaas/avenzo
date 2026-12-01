@@ -10,7 +10,7 @@ import ProfileHeader from "./profile-header";
 import UserMediaImage from "./user-media-image";
 import Icon from "./icon";
 import ProfileHighlightsRow from "./profile-highlights-row";
-import ProfileSavedGrid from "./profile-saved-grid";
+import ProfileSavedGrid from "./profile-saved-grid";\nimport { resolveProfileTheme } from "../lib/profile-theme";
 
 export default function ProfileView({
   profile,
