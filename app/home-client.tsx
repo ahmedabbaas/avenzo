@@ -18,6 +18,7 @@ import { groupStoriesForTray } from "../features/social/lib/story-tray";
 import { sortFeedPosts, type FeedSortMode } from "../features/social/lib/feed-ranking";
 import { createActionGate } from "../features/social/lib/action-gate";
 import { createClient } from "../lib/supabase/client";
+import { readPersistedCache, writePersistedCache } from "../features/social/lib/persisted-cache";
 import { fetchInboxPair } from "../features/messages/data";
 import {
   createPostComment,
@@ -385,11 +386,30 @@ export default function HomeClient({
     feedCursorRef.current = null;
     setFeedHasMore(false);
     setFeedPageError("");
-    const page = await fetchFeedPostsPage(supabase, initialProfile.id, null, 36);
-    setPosts(page.posts);
-    feedCursorRef.current = page.nextCursor;
-    setFeedHasMore(page.hasMore);
-    followingFeedLoadedRef.current = true;
+    const cacheKey = "home-feed-following:" + initialProfile.id;
+    const cached = await readPersistedCache<FeedPostsPage>(cacheKey);
+    if (cached?.value) {
+      setPosts(cached.value.posts);
+      feedCursorRef.current = cached.value.nextCursor;
+      setFeedHasMore(cached.value.hasMore);
+      setHomeError("");
+      followingFeedLoadedRef.current = true;
+    }
+    try {
+      const page = await fetchFeedPostsPage(supabase, initialProfile.id, null, 36);
+      setPosts(page.posts);
+      feedCursorRef.current = page.nextCursor;
+      setFeedHasMore(page.hasMore);
+      setHomeError("");
+      followingFeedLoadedRef.current = true;
+      void writePersistedCache(cacheKey, page);
+    } catch (error) {
+      if (!cached?.value) {
+        setHomeError("Feed couldn’t load. Check your connection and retry.");
+        throw error;
+      }
+      setHomeError("");
+    }
   }
 
   const loadNextFeedPage = useCallback(async () => {
