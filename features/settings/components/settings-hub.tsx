@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon, { type IconName } from "../../social/components/icon";
@@ -8,11 +8,11 @@ import AvatarImage from "../../social/components/avatar-image";
 import VerifiedBadge from "../../social/components/verified-badge";
 import { avatarFor } from "../../social/lib/profile";
 import type { Profile } from "../../social/types";
+import MobileBottomNav from "../../../components/mobile-bottom-nav";
 import { createClient } from "../../../lib/supabase/client";
 import { useUiTranslation } from "../lib/i18n";
 import { applyAppPreferences } from "../lib/apply-preferences";
 import type { AppSettings, ThemePreference } from "../types";
-import { DEFAULT_THEME_COLORS, themeFromAccent, type ThemeColors } from "../../social/lib/profile-theme";
 
 function SettingsCard({
   href,
@@ -60,11 +60,6 @@ export default function SettingsHub({
   const [search, setSearch] = useState("");
   const [mobileSettings, setMobileSettings] = useState(initialSettings);
   const [themeStatus, setThemeStatus] = useState("");
-  const [themeSaving, setThemeSaving] = useState(false);
-  const [profileColors, setProfileColors] = useState<ThemeColors | null>(profile?.theme_colors || null);
-  const [accentDraft, setAccentDraft] = useState(profile?.theme_colors?.primary || DEFAULT_THEME_COLORS.primary);
-  const [accentSaving, setAccentSaving] = useState(false);
-  const themePending = useRef(false);
 
   const rows: MobileSettingRow[] = [
     {
@@ -88,10 +83,6 @@ export default function SettingsHub({
       title: "Notifications",
       text: "Likes, comments, follows, messages and more",
     },
-    { id: "accessibility", href: "/settings/app#accessibility", icon: "sliders", title: "Accessibility", text: "Motion, text size and contrast" },
-    { id: "requests", href: "/settings/follow-requests", icon: "profile", title: "Follow requests", text: "Review who can follow your private account" },
-    { id: "close-friends", href: "/settings/close-friends", icon: "profile", title: "Close friends", text: "Choose your private sharing circle" },
-    { id: "archive", href: "/settings/archive", icon: "clock", title: "Archive", text: "Manage your archived moments and posts" },
     {
       id: "language",
       href: "/settings/app#language",
@@ -146,23 +137,8 @@ export default function SettingsHub({
     !normalized ||
     "appearance light dark system theme color".includes(normalized);
 
-  async function saveProfileAccent(mode: "auto" | "custom", color = accentDraft) {
-    if (!profile?.id || accentSaving) return;
-    setAccentSaving(true); setThemeStatus("");
-    const autoPalette = profileColors?.auto || (profileColors?.mode === "auto" ? profileColors : DEFAULT_THEME_COLORS);
-    const next: ThemeColors = mode === "custom"
-      ? { ...themeFromAccent(color, "custom", "custom"), mode: "custom", auto: autoPalette, custom: themeFromAccent(color, "custom", "custom") }
-      : { ...autoPalette, mode: "auto", auto: autoPalette };
-    const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
-    if (error) setThemeStatus("Could not save profile accent color.");
-    else { setProfileColors(next); setAccentDraft(next.primary); setThemeStatus(mode === "custom" ? "Custom profile accent saved." : "Auto-from-DP accent restored."); router.refresh(); }
-    setAccentSaving(false);
-  }
-
   async function changeTheme(theme: ThemePreference) {
-    if (!mobileSettings || mobileSettings.theme === theme || themePending.current) return;
-    themePending.current = true;
-    setThemeSaving(true);
+    if (!mobileSettings || mobileSettings.theme === theme) return;
 
     const previous = mobileSettings;
     const next = { ...mobileSettings, theme };
@@ -170,30 +146,19 @@ export default function SettingsHub({
     setThemeStatus("");
     applyAppPreferences(next);
 
-    try {
-      const { data, error } = await supabase
-        .from("app_settings")
-        .update({ theme })
-        .eq("user_id", next.user_id)
-        .select("user_id")
-        .maybeSingle();
+    const { error } = await supabase
+      .from("app_settings")
+      .update({ theme })
+      .eq("user_id", next.user_id);
 
-      if (error || data?.user_id !== next.user_id) {
-        setMobileSettings(previous);
-        applyAppPreferences(previous);
-        setThemeStatus("Could not save theme.");
-        return;
-      }
-
-      setThemeStatus("Theme saved.");
-    } catch {
+    if (error) {
       setMobileSettings(previous);
       applyAppPreferences(previous);
       setThemeStatus("Could not save theme.");
-    } finally {
-      themePending.current = false;
-      setThemeSaving(false);
+      return;
     }
+
+    setThemeStatus("Theme saved.");
   }
 
   async function signOut() {
@@ -204,7 +169,7 @@ export default function SettingsHub({
 
   return (
     <>
-      <div className="settings-mobile-reference">
+      <div className="settings-mobile-reference" style={{ display: "none" }}>
         {profile && (
           <Link className="settings-mobile-profile-card" href="/settings/account">
             <AvatarImage
@@ -257,17 +222,6 @@ export default function SettingsHub({
             </Link>
           ))}
 
-          {appearanceMatches && profile && (
-            <div className="settings-profile-accent">
-              <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
-              <div className="settings-profile-accent-actions">
-                <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
-                <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
-                <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={e => setAccentDraft(e.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
-              </div>
-            </div>
-          )}
-
           {appearanceMatches && mobileSettings && (
             <div className="settings-mobile-row settings-mobile-appearance">
               <span className="settings-mobile-row-icon">
@@ -284,7 +238,6 @@ export default function SettingsHub({
                     type="button"
                     className={mobileSettings.theme === theme ? "active" : ""}
                     onClick={() => void changeTheme(theme)}
-                    disabled={themeSaving}
                   >
                     {theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System"}
                   </button>
@@ -335,16 +288,6 @@ export default function SettingsHub({
       </div>
 
       <div className="settings-desktop-hub">
-        {profile && <div className="settings-profile-accent settings-profile-accent-desktop">
-            <div className="settings-profile-accent">
-              <div className="settings-profile-accent-head"><b>Profile accent</b><small>Auto from your DP or set a custom color.</small></div>
-              <div className="settings-profile-accent-actions">
-                <button type="button" className={!profileColors || profileColors.mode !== "custom" ? "active" : ""} onClick={() => void saveProfileAccent("auto")} disabled={accentSaving}>Auto from DP</button>
-                <button type="button" className={profileColors?.mode === "custom" ? "active" : ""} onClick={() => void saveProfileAccent("custom")} disabled={accentSaving}>Custom</button>
-                <label className="settings-accent-picker" aria-label="Custom accent color"><input type="color" value={accentDraft} onChange={e => setAccentDraft(e.target.value)} onBlur={() => profileColors?.mode === "custom" && void saveProfileAccent("custom", accentDraft)} /><span>{accentDraft.toUpperCase()}</span></label>
-              </div>
-            </div>
-        </div> }
         <div className="settings-hub">
           <section>
             <div className="settings-group-label">{t("App").toUpperCase()}</div>
@@ -420,7 +363,17 @@ export default function SettingsHub({
         </div>
       </div>
 
-
+      {profile && (
+        <MobileBottomNav
+          active={null}
+          onHome={() => router.push("/home?screen=home")}
+          onSearch={() => router.push("/home?screen=explore")}
+          onCreate={() => router.push("/home?screen=home&create=post")}
+          onReels={() => router.push("/reels")}
+          onProfile={() => router.push("/home?screen=profile")}
+          profileAvatarUrl={avatarFor(profile)}
+        />
+      )}
     </>
   );
 }
