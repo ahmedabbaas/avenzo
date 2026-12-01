@@ -9,7 +9,6 @@ export type AvatarTheme = {
   text: "#000000" | "#ffffff";
 };
 
-type Swatch = { hex: string; saturation: number; lightness: number; hue: number; weight: number };
 const DEFAULT_THEME: AvatarTheme = {
   primary: "#c9f34e", dark: "#769522", light: "#d8f889",
   glow: "rgba(201,243,78,.42)", background: "#111608", text: "#000000",
@@ -62,10 +61,10 @@ function sampleImage(source:string|Blob):Promise<Swatch[]> {
 export async function extractAvatarTheme(source:string|Blob):Promise<AvatarTheme>{
   const clusters=await sampleImage(source);
   if(!clusters.length)return DEFAULT_THEME;
-  const vibrant=clusters.filter(c=>c.saturation>=52&&c.lightness>=34&&c.lightness<=70).sort((a,b)=>b.weight-a.weight)[0];
-  const darkVibrant=clusters.filter(c=>c.saturation>=48&&c.lightness>=18&&c.lightness<42).sort((a,b)=>b.weight-a.weight)[0];
-  const lightVibrant=clusters.filter(c=>c.saturation>=40&&c.lightness>62&&c.lightness<=88).sort((a,b)=>b.weight-a.weight)[0];
-  const muted=clusters.filter(c=>c.saturation>=20&&c.saturation<52&&c.lightness>=24&&c.lightness<=76).sort((a,b)=>b.weight-a.weight)[0];
+  const vibrant=clusters.filter(c=>c.saturation>=52&&c.lightness>=34&&c.lightness<=70).sort((a,b)=>(b.saturation*(1-Math.abs(b.lightness-52)/100)*Math.sqrt(b.weight))-(a.saturation*(1-Math.abs(a.lightness-52)/100)*Math.sqrt(a.weight)))[0];
+  const darkVibrant=clusters.filter(c=>c.saturation>=48&&c.lightness>=18&&c.lightness<42).sort((a,b)=>b.saturation-a.saturation)[0];
+  const lightVibrant=clusters.filter(c=>c.saturation>=40&&c.lightness>62&&c.lightness<=88).sort((a,b)=>b.saturation-a.saturation)[0];
+  const muted=clusters.filter(c=>c.saturation>=20&&c.saturation<52&&c.lightness>=24&&c.lightness<=76).sort((a,b)=>b.saturation-a.saturation)[0];
   const selected=vibrant||darkVibrant||lightVibrant||muted||clusters.sort((a,b)=>b.saturation-a.saturation)[0];
   return selected?derive(selected.hex):DEFAULT_THEME;
 }
