@@ -1823,10 +1823,6 @@ export default function MessagesWorkspace({
                 <Icon name="edit" size={17} />
                 New message
               </button>
-              <Link href="/messages/groups">
-                <Icon name="messages" size={17} />
-                Groups
-              </Link>
               <Link href="/channels">
                 <Icon name="activity" size={17} />
                 Channels
@@ -1883,7 +1879,6 @@ export default function MessagesWorkspace({
           >
             All Chats
           </button>
-          <Link href="/messages/groups">Groups</Link>
           <button
             className={tab === "requests" ? "active" : ""}
             aria-pressed={tab === "requests"}
@@ -1902,7 +1897,6 @@ export default function MessagesWorkspace({
           <button type="button" className="icon-button dm-compose-button" onClick={() => setNewMessageOpen(true)} aria-label="New message"><Icon name="edit" size={23} /></button>
         </div>
         <nav className="dm-tools" aria-label="Messaging tools">
-          <Link href="/messages/groups"><Icon name="messagesModern" size={18} />Groups</Link>
         </nav>
         <details className="dm-notes-disclosure"><summary>Notes <span>{visibleNotes.length ? visibleNotes.length + " active" : "Share a thought"}</span><Icon name="plus" size={16} /></summary>
         <div className="dm-notes-row" aria-label="Notes">
