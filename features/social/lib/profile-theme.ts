@@ -89,8 +89,8 @@ export async function extractThemeFromImage(imageSource: Blob|string): Promise<T
       const hue=bins.indexOf(cluster)*15+7.5;
       const saturation=Math.max(.56,Math.min(.86,cluster.sat/cluster.weight));
       const lightness=Math.max(.47,Math.min(.62,cluster.light/cluster.weight));
-      candidate=rgbHex(...Object.values(hslRgb(hue,saturation,lightness)) as [number,number,number]);
-    } else if(best.score>.24) candidate=rgbHex(...Object.values(hslRgb(best.h,Math.max(.56,Math.min(.86,best.s)),Math.max(.47,Math.min(.62,best.l))) as [number,number,number]));
+      const rgb=hslRgb(hue,saturation,lightness); candidate=rgbHex(rgb.r,rgb.g,rgb.b);
+    } else if(best.score>.24) { const rgb=hslRgb(best.h,Math.max(.56,Math.min(.86,best.s)),Math.max(.47,Math.min(.62,best.l))); candidate=rgbHex(rgb.r,rgb.g,rgb.b); }
     if(image instanceof ImageBitmap) image.close();
     return themeFromAccent(candidate,"auto",candidate===DEFAULT_GREEN?"fallback":"avatar");
   } catch { return DEFAULT_THEME_COLORS; }
@@ -101,7 +101,7 @@ function loadCorsImage(url:string):Promise<HTMLImageElement>{
 
 export function resolveProfileTheme(stored?: ThemeColors | null): ThemeColors {
   if (!stored) return DEFAULT_THEME_COLORS;
-  if (stored.mode === "custom") return stored.custom?.primary ? themeFromAccent(stored.custom.primary, "custom", "custom") : themeFromAccent(stored.primary, "custom", "custom");
+  if (stored.mode === "custom") return themeFromAccent(stored.primary, "custom", "custom");
   if (stored.auto?.primary) return { ...stored.auto, mode: "auto" };
   return themeFromAccent(stored.primary || DEFAULT_GREEN, "auto", stored.source || "avatar");
 }
