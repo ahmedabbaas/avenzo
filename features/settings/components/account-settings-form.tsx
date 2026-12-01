@@ -34,6 +34,7 @@ type AccountProfile = {
   date_of_birth: string | null;
   verified: boolean;
   created_at: string;
+  theme_colors: ThemeColors | null;
 };
 
 type UsernameState = "idle" | "checking" | "available" | "taken" | "invalid" | "error";
@@ -207,7 +208,8 @@ export default function AccountSettingsForm({
   }, [profile.id, profile.avatar_url, profile.theme_colors, supabase]);
 
   async function setAccentMode(mode: "auto" | "custom") {
-    const autoPalette = profile.theme_colors?.auto || (themeColors.mode === "auto" ? themeColors : DEFAULT_THEME_COLORS);\n    const next = mode === "custom" ? { ...themeFromAccent(customAccent, "custom", "custom"), auto: autoPalette } : { ...autoPalette, mode: "auto" as const };
+    const autoPalette = profile.theme_colors?.auto || (themeColors.mode === "auto" ? themeColors : DEFAULT_THEME_COLORS);
+    const next = mode === "custom" ? { ...themeFromAccent(customAccent, "custom", "custom"), auto: autoPalette } : { ...autoPalette, mode: "auto" as const };
     setThemeColors(next);
     const { error } = await supabase.from("profiles").update({ theme_colors: next }).eq("id", profile.id);
     if (error) setProfileStatus("Could not save profile accent.");
