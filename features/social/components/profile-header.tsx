@@ -52,7 +52,7 @@ export default function ProfileHeader({
     "--theme-dark": theme.dark,
     "--theme-light": theme.light,
     "--theme-glow": theme.glow,
-    "--theme-background": theme.background,
+    "--theme-background": theme.background,\n    "--theme-bg": theme.background,
     "--theme-text": theme.text,
   } as CSSProperties;
 
@@ -87,7 +87,7 @@ export default function ProfileHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return <section ref={headerRef} className="profile-header-premium avz-profile-header" aria-label="Profile overview" style={themeStyle}>
+  return <section ref={headerRef} className="profile-header-premium avz-profile-header avz-dynamic-profile-theme" aria-label="Profile overview" style={themeStyle}>
     <div className="avz-profile-cover" style={{ transform: `translateY(${coverOffset}px)` }} aria-hidden="true">
       <div className="avz-profile-cover-art" /><span className="avz-profile-cover-glow" />
     </div>
