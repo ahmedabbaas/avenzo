@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useState } from "react";
+import type { ErrorInfo, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandLogo from "../components/brand-logo";
@@ -45,7 +46,7 @@ const NAV = [
   { label: "Profile", icon: "userModern", href: "/home?screen=profile" },
 ] as const;
 
-export default function HomeReferenceClient({ profile }: { profile: Profile }) {
+function HomeReferenceInner({ profile }: { profile: Profile }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const runtime = useRuntimePreferences();
@@ -336,5 +337,39 @@ export default function HomeReferenceClient({ profile }: { profile: Profile }) {
         dataSaving={runtime.data_saving_mode || runtime.use_less_mobile_data}
       />}
     </div>
+  );
+}
+
+
+class HomeReferenceBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error: error.message || "Unknown render error" };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Avenzo home render failed", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <main className="ar-fatal-error" role="alert">
+          <h1>Avenzo home could not render</h1>
+          <p>{this.state.error}</p>
+          <button type="button" onClick={() => window.location.reload()}>Retry</button>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function HomeReferenceClient({ profile }: { profile: Profile }) {
+  return (
+    <HomeReferenceBoundary>
+      <HomeReferenceInner profile={profile} />
+    </HomeReferenceBoundary>
   );
 }
