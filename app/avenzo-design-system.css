@@ -4119,3 +4119,52 @@ html.avenzo-android-app .avenzo-next .screen-home .story-label-mobile { display:
 }
 html.avenzo-android-app .avenzo-next .settings-mobile-reference { display:grid!important; }
 html.avenzo-android-app .avenzo-next .settings-desktop-hub { display:none!important; }
+
+/* DP-derived profile theme. CSS variables are supplied per-profile from cached DB palette. */
+.avenzo-next :is(.profile-page,.public-profile-wrap) {
+  --premium-primary: var(--theme-primary, #c9f34e);
+  --premium-finish: var(--theme-primary, #c9f34e);
+  --premium-secondary: color-mix(in srgb, var(--theme-primary, #c9f34e) 10%, var(--premium-surface, #101418));
+  --premium-on-primary: var(--theme-text, #000);
+  transition: --theme-primary .6s ease, --theme-dark .6s ease, --theme-light .6s ease;
+}
+.avenzo-next .profile-header-premium {
+  position: relative;
+  isolation: isolate;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(118deg, color-mix(in srgb, var(--theme-primary, #c9f34e) 11%, transparent), transparent 58%);
+  transition: background .6s ease, border-color .6s ease;
+}
+.avenzo-next .profile-header-premium::before,
+.avenzo-next .profile-header-premium::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--theme-primary, #c9f34e) 20%, transparent);
+}
+.avenzo-next .profile-header-premium::before { width: 250px; height: 250px; right: -100px; top: -120px; }
+.avenzo-next .profile-header-premium::after { width: 170px; height: 170px; right: -60px; top: -80px; }
+.avenzo-next .profile-header-avatar { position: relative; }
+.avenzo-next .profile-header-avatar::before {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%; padding: 3px;
+  background: conic-gradient(from 0deg, var(--theme-primary, #c9f34e), var(--theme-light, #d8f889), var(--theme-dark, #769522), var(--theme-primary, #c9f34e));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 12px var(--theme-glow, rgba(201,243,78,.4))); animation: profile-theme-ring 9s linear infinite;
+}
+.avenzo-next .profile-header-avatar button { background: var(--theme-primary, #c9f34e)!important; color: var(--theme-text, #000)!important; box-shadow: 0 0 18px var(--theme-glow, rgba(201,243,78,.4)); transition: background .6s ease,color .6s ease,box-shadow .6s ease; }
+.avenzo-next .profile-header-stats > * { border: 1px solid color-mix(in srgb, var(--theme-primary, #c9f34e) 17%, var(--premium-line)); border-radius: 14px; background: color-mix(in srgb, var(--theme-primary, #c9f34e) 5%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--theme-primary, #c9f34e) 5%, transparent); transition: border-color .6s ease,background .6s ease,box-shadow .6s ease; }
+.avenzo-next .profile-header-actions .btn:not(.secondary) { background: var(--theme-primary, #c9f34e)!important; color: var(--theme-text, #000)!important; border-color: transparent!important; box-shadow: 0 0 18px var(--theme-glow, rgba(201,243,78,.35)); transition: background .6s ease,color .6s ease,box-shadow .6s ease; }
+.avenzo-next :is(.profile-content-tabs,.public-profile-tabs) button.active { color: var(--theme-primary, #c9f34e)!important; border-bottom-color: var(--theme-primary, #c9f34e)!important; background: color-mix(in srgb, var(--theme-primary, #c9f34e) 7%, transparent)!important; transition: color .6s ease,background .6s ease,border-color .6s ease; }
+.avenzo-next :is(.profile-content-tabs,.public-profile-tabs) button.active :is(span,svg) { color: var(--theme-primary, #c9f34e)!important; }
+.avenzo-next .profile-header-website { color: var(--theme-light, #d8f889)!important; }
+.avenzo-next .profile-header-premium .verified-badge { filter: drop-shadow(0 0 7px var(--theme-glow, rgba(201,243,78,.35))); }
+@keyframes profile-theme-ring { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .avenzo-next .profile-header-avatar::before { animation: none!important; }
+  .avenzo-next :is(.profile-page,.public-profile-wrap,.profile-header-premium,.profile-header-avatar button,.profile-header-stats > *, .profile-content-tabs button) { transition: none!important; }
+}
+
+/* Profile content accents reuse the same palette: story/highlight rings and media hover glow. */
+.avenzo-next .profile-page .profile-highlight { border-color: color-mix(in srgb, var(--theme-primary, #c9f34e) 30%, var(--premium-line))!important; }
+.avenzo-next .profile-page .profile-highlight-cover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-primary, #c9f34e) 45%, transparent); }
+.avenzo-next .profile-page .profile-grid > *:hover { box-shadow: 0 0 0 1px var(--theme-primary, #c9f34e), 0 0 24px var(--theme-glow, rgba(201,243,78,.35)); transition: box-shadow .6s ease; }
+.avenzo-next .profile-header-premium { background: linear-gradient(135deg, var(--theme-background, #111608), color-mix(in srgb, var(--theme-primary, #c9f34e) 12%, transparent) 52%, transparent)!important; }
+@media (prefers-reduced-motion: reduce) { .avenzo-next .profile-page .profile-grid > *:hover { transition: none!important; } }

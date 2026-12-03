@@ -27,7 +27,7 @@ concurrency:
 jobs:
   release-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -65,11 +65,33 @@ jobs:
           cp public/avenzo-logo-premium.png android/app/src/main/assets/avenzo/avenzo-logo-premium.png
           cp public/avenzo-logo-premium.png android/app/src/main/res/drawable-nodpi/avenzo_logo_premium.png
 
-      - name: Build minified unsigned release APK and AAB
+      - name: Build minified unsigned release APK and AAB (retry transient repository throttling)
         working-directory: android
+        shell: bash
         run: |
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew clean assembleRelease bundleRelease --no-daemon --stacktrace
+
+          # Maven Central occasionally returns HTTP 429. Gradle keeps its downloaded
+          # dependencies between attempts, so retries progressively reduce downloads.
+          delays=(0 20 45 90)
+          for attempt in "${!delays[@]}"; do
+            delay="${delays[$attempt]}"
+            if [ "$delay" -gt 0 ]; then
+              echo "Retrying Gradle build after ${delay}s backoff (attempt $((attempt + 1))/4)..."
+              sleep "$delay"
+            fi
+
+            if ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace; then
+              exit 0
+            fi
+
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle build failed after 4 attempts."
+              exit 1
+            fi
+            echo "Gradle failed; retrying in case this is a temporary dependency rate-limit/network issue."
+          done
 
       - name: Validate release outputs
         shell: bash
