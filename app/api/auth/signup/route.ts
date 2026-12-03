@@ -61,6 +61,11 @@ export async function POST(request: Request) {
     const password = String(form.get("password") || "");
     const confirmPassword = String(form.get("confirmPassword") || "");
     const turnstileToken = String(form.get("turnstileToken") || "");
+    const phone = String(form.get("phone") || "").trim();
+
+    if (phone.length > 24 || (phone && !/^\\+?[0-9().\\s-]{7,24}$/.test(phone))) {
+      return json({ error: "Enter a valid phone number or leave it blank.", field: "phone" }, 400);
+    }
 
     const avatarEntry = form.get("avatar");
     const avatar =
@@ -165,6 +170,7 @@ export async function POST(request: Request) {
         data: {
           username,
           display_name: fullName,
+          phone: phone || null,
         },
       },
     });
