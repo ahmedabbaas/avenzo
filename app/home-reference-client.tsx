@@ -167,6 +167,8 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
     return <main className="ar-fatal-error" role="alert"><h1>We could not load your Avenzo profile.</h1><p>{profileLoadError ? "Your account profile is currently unavailable. Refresh to retry." : "Please sign in again."}</p><button type="button" onClick={() => window.location.reload()}>Retry</button></main>;
   }
 
+  const activeProfile = profile;
+
   const refreshFeed = () => loadFeed(feedMode);
 
   async function toggleLike(post: Post) {
