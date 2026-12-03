@@ -1,64 +1,7 @@
-import { redirect } from "next/navigation";
-import { createClient } from "../../lib/supabase/server";
-import HomeClient from "../home-client";
 import HomeReferenceClient from "../home-reference-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    chat?: string;
-    screen?: string;
-    create?: string;
-  }>;
-}) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
-
-  if (!userId) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, bio, avatar_url, website, verified, is_admin, created_at, theme_colors")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (!profile) redirect("/login?error=profile");
-
-  const params = await searchParams;
-
-  if (params.screen === "settings") redirect("/settings");
-
-  const requestedChat = typeof params.chat === "string" ? params.chat.trim() : "";
-  if (params.screen === "messages" || requestedChat) {
-    const chat = requestedChat ? "?user=" + encodeURIComponent(requestedChat) : "";
-    redirect("/messages" + chat);
-  }
-
-  const allowedScreens = new Set(["home", "explore", "activity", "saved", "profile"]);
-  const initialScreen =
-    typeof params.screen === "string" && allowedScreens.has(params.screen)
-      ? (params.screen as "home" | "explore" | "activity" | "saved" | "profile")
-      : undefined;
-
-  const initialCreateMode =
-    params.create === "post" || params.create === "reel" || params.create === "story"
-      ? params.create
-      : undefined;
-
-  if ((!initialScreen || initialScreen === "home") && !initialCreateMode && params.create !== "drafts") {
-    return <HomeReferenceClient profile={profile} />;
-  }
-
-  return (
-    <HomeClient
-      profile={profile}
-      initialScreen={initialScreen}
-      initialCreateMode={initialCreateMode}
-      initialShowDrafts={params.create === "drafts"}
-    />
-  );
+export default function HomePage() {
+  return <HomeReferenceClient />;
 }
