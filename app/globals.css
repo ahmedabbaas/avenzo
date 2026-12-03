@@ -128,3 +128,5 @@
 @keyframes avCardIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.auth-v3-header{height:64px}.auth-v3-header-note{font-size:7px;letter-spacing:1px}.auth-v3-center{justify-content:flex-start;padding:42px 16px 24px}.auth-v3-card{padding:26px 22px 23px}.auth-v3-heading h1{font-size:23px}.auth-v3-footer{height:38px;justify-content:center}.auth-v3-footer span:last-child{display:none}.auth-v3-glow-a{width:120vw;height:120vw;top:14%}}
 @media(prefers-reduced-motion:reduce){.auth-v3 *{animation:none!important;transition:none!important}}
+
+.auth-v3-reset-form{margin-top:24px}.auth-v3-reset-link{display:flex;align-items:center;justify-content:space-between;text-decoration:none}
