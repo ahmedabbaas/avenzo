@@ -1500,7 +1500,7 @@ export default function HomeClient({
   }
 
   return (
-    <div className={"social-app screen-" + screen}>
+    <div className={"social-app screen-" + screen + (screen === "home" ? " avenzo-home-rebuild" : "")}>
       <header className="top">
         {screen === "home" && (
           <div className="avenzo-mobile-home-bar" style={{ display: "none" }}>
@@ -1776,8 +1776,8 @@ export default function HomeClient({
               <section className="home-dashboard-head">
                 <div>
                   <div className="eyebrow">YOUR {brandName}</div>
-                  <h1>Home</h1>
-                  <p>People you follow. Moments worth sharing.</p>
+                  <h1>Stories</h1>
+                  <p>Fresh moments from people you follow.</p>
                 </div>
                 <button
                   className="btn home-create-button"
@@ -1854,7 +1854,7 @@ export default function HomeClient({
               <div className="feed-toolbar home-feed-toolbar">
                 <div>
                   <div className="eyebrow">{brandName} FEED</div>
-                  <h2>Home</h2>
+                  <h2>Feed</h2>
                   <span>
                     {homeFeedMode === "following"
                       ? "Posts from you and people you follow."
