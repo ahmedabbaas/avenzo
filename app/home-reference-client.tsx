@@ -58,7 +58,6 @@ export default function HomeReferenceClient({ profile }: { profile: Profile }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [storyViewer, setStoryViewer] = useState<Story | null>(null);
-  const [busyPosts, setBusyPosts] = useState<string[]>([]);
 
   const mediaUrl = useCallback((path: string) => supabase.storage.from("media").getPublicUrl(path).data.publicUrl, [supabase]);
   const storyAvatars = useMemo(() => groupStoriesForTray(stories), [stories]);
@@ -105,12 +104,6 @@ export default function HomeReferenceClient({ profile }: { profile: Profile }) {
   }, [profile.id, supabase]);
 
   const refreshFeed = () => loadFeed(feedMode);
-
-  async function withBusy(postId: string, action: () => Promise<void>) {
-    if (busyPosts.includes(postId)) return;
-    setBusyPosts((current) => [...current, postId]);
-    try { await action(); } finally { setBusyPosts((current) => current.filter((id) => id !== postId)); }
-  }
 
   async function toggleLike(post: Post) {
     const liked = post.liked;
@@ -244,7 +237,7 @@ export default function HomeReferenceClient({ profile }: { profile: Profile }) {
             ))}
           </nav>
           <button type="button" className="ar-nav-settings" onClick={() => router.push("/settings")}><Icon name="settingsModern" size={19} /> Settings</button>
-          {profile.is_admin && <button type="button" className="ar-nav-settings" onClick={() => router.push("/admin/verification")}><Icon name="shieldCheck" size={19} /> Verification admin</button>}
+          {profile.is_admin && <button type="button" className="ar-nav-settings" onClick={() => router.push("/admin/verification")}><Icon name="userModern" size={19} /> Verification admin</button>}
           <button type="button" className="ar-signout" onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
         </aside>
 
