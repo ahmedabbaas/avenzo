@@ -128,7 +128,7 @@ export default function HomeReferenceClient({ profile }: { profile: Profile }) {
   }
 
   async function toggleCommentLike(post: Post, comment: Comment) {
-    await setPostCommentLike(supabase, profile.id, comment.id, comment.liked);
+    await setPostCommentLike(supabase, profile.id, comment.id, Boolean(comment.liked));
     await refreshFeed();
   }
 
