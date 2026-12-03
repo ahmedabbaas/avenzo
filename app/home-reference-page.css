@@ -144,3 +144,6 @@ html[data-theme="dark"] .avenzo-reference-home{
  .avenzo-reference-home .ar-feed-grid .post-card .post-media{height:auto;max-height:70svh;object-fit:cover}
 }
 @media(prefers-reduced-motion:reduce){.avenzo-reference-home *,.avenzo-reference-home *:before,.avenzo-reference-home *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.avenzo-reference-home .ar-fatal-error,.ar-fatal-error{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;background:#090b09;color:#f5f7f1;text-align:center}
+.ar-fatal-error h1{margin:0;font-size:22px}.ar-fatal-error p{max-width:600px;color:#c5cbbf;font-size:13px}.ar-fatal-error button{padding:10px 16px;border:0;border-radius:10px;background:#c9f34e;color:#18200a;font-weight:800;cursor:pointer}
