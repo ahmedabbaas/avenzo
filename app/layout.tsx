@@ -88,9 +88,6 @@ export default function RootLayout({
         <AuthenticatedRuntime />
         <NetworkStatus />
         <ServiceWorkerRegister />
-        <a className="skip-link" href="#main-content">
-          Skip to main content
-        </a>
         <ToastProvider><div id="main-content">{children}</div></ToastProvider>
       </body>
     </html>
