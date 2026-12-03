@@ -1,67 +1,15 @@
-import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata } from "next";
 import "./globals.css";
-import "./avenzo-ad-theme.css";
-import "./avenzo-design-system.css";
-import "./avenzo-premium.css";
-import "./avenzo-v2.css";
-import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
-import NetworkStatus from "../components/network-status";
-import AuthenticatedRuntime from "../components/authenticated-runtime";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-avenzo-ui",
-});
 
 export const metadata: Metadata = {
-  applicationName: "AVENZO",
-  title: {
-    default: "AVENZO — Connect. Share. Belong.",
-    template: "%s · AVENZO",
-  },
-  description:
-    "AVENZO is a private-first social platform for real people, posts and conversations.",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-    shortcut: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-    apple: [{ url: "/avenzo-logo-premium.png", type: "image/png" }],
-  },
-  formatDetection: {
-    telephone: false,
-    email: false,
-    address: false,
-  },
-  robots: {
-    index: false,
-    follow: false,
-  },
+  title: "Avenzo",
+  description: "A fresh social experience.",
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f6f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#050607" },
-  ],
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={jakarta.variable + " avenzo-next"}>
-        <PreferencesBootstrap />
-        <AuthenticatedRuntime />
-        <NetworkStatus />
-        <div id="main-content">{children}</div>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
