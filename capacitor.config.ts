@@ -3,10 +3,10 @@ const config = {
   appName: "AVENZO",
   webDir: "mobile-shell",
   server: {
-    url: "https://avenzo-ivory.vercel.app",
+    url: "https://avenzoapp.vercel.app",
     cleartext: false,
     androidScheme: "https",
-    allowNavigation: ["avenzo-ivory.vercel.app"],
+    allowNavigation: ["avenzoapp.vercel.app"],
   },
   android: {
     backgroundColor: "#050607",
