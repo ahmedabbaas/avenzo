@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { logServerError } from "../../../../lib/observability/server";
 import {
   isValidAvatar,
@@ -14,6 +15,7 @@ import {
   rateLimitResponse,
 } from "../../../../lib/security/rate-limit";
 import { createClient } from "../../../../lib/supabase/server";
+import { SUPABASE_URL } from "../../../../lib/supabase/config";
 import { verifyTurnstile } from "../../../../lib/turnstile";
 
 export const dynamic = "force-dynamic";
@@ -221,43 +223,39 @@ export async function POST(request: Request) {
 
     let avatarWarning = "";
 
-    if (avatar && data.user && data.session) {
+    if (avatar && data.user) {
       try {
+        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (!serviceKey) throw new Error("Secure avatar storage is not configured.");
+
+        const admin = createSupabaseAdmin(SUPABASE_URL, serviceKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
         const path =
           data.user.id +
           "/avatars/" +
           crypto.randomUUID() +
           "." +
           extensionFor(avatar);
-
         const bytes = new Uint8Array(await avatar.arrayBuffer());
-
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await admin.storage
           .from("media")
           .upload(path, bytes, {
             contentType: avatar.type,
             upsert: false,
           });
-
         if (uploadError) throw uploadError;
 
-        const publicUrl = supabase.storage
-          .from("media")
-          .getPublicUrl(path).data.publicUrl;
-
-        const { error: profileError } = await supabase
+        const publicUrl = admin.storage.from("media").getPublicUrl(path).data.publicUrl;
+        const { error: profileError } = await admin
           .from("profiles")
           .update({ avatar_url: publicUrl })
           .eq("id", data.user.id);
-
         if (profileError) throw profileError;
       } catch {
         avatarWarning =
-          "Account created. You can add your profile picture after verification.";
+          "Your account is created, but the profile photo could not be saved. You can add it after verifying your email.";
       }
-    } else if (avatar) {
-      avatarWarning =
-        "Account created. Add your profile picture after email verification.";
     }
 
     return json({
