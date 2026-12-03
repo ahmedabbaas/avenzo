@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     const turnstileToken = String(form.get("turnstileToken") || "");
     const phone = String(form.get("phone") || "").trim();
 
-    if (phone.length > 24 || (phone && !/^\\+?[0-9().\\s-]{7,24}$/.test(phone))) {
+    if (phone.length > 24 || (phone && !/^\+?[0-9().\s-]{7,24}$/.test(phone))) {
       return json({ error: "Enter a valid phone number or leave it blank.", field: "phone" }, 400);
     }
 
