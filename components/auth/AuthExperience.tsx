@@ -94,7 +94,7 @@ export default function AuthExperience() {
         setMessage(result.requiresMfa ? "Password verified. Complete your second verification step." : "Signed in. Opening your Avenzo space…");
         if (!result.requiresMfa) window.location.assign("/home");
       } else if (mode === "signup") {
-        setMessage("Account created. Check your inbox and verify your email before signing in.");
+        setMessage("Account created. Check your inbox and verify your email before signing in." + (result.avatarWarning ? " " + result.avatarWarning : ""));
       } else {
         setMessage(result.message || "If an account exists for that email, a password reset link has been sent.");
       }
