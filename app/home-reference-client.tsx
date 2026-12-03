@@ -46,10 +46,13 @@ const NAV = [
   { label: "Profile", icon: "userModern", href: "/home?screen=profile" },
 ] as const;
 
-function HomeReferenceInner({ profile }: { profile: Profile }) {
+function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const runtime = useRuntimePreferences();
+  const [profile, setProfile] = useState<Profile | null>(initialProfile ?? null);
+  const [profileLoading, setProfileLoading] = useState(!initialProfile);
+  const [profileLoadError, setProfileLoadError] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
@@ -60,6 +63,42 @@ function HomeReferenceInner({ profile }: { profile: Profile }) {
   const [error, setError] = useState("");
   const [storyViewer, setStoryViewer] = useState<Story | null>(null);
 
+  useEffect(() => {
+    if (initialProfile) {
+      setProfile(initialProfile);
+      setProfileLoading(false);
+      return;
+    }
+    let active = true;
+    async function loadCurrentProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, bio, avatar_url, website, verified, is_admin, created_at, theme_colors")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (error || !data) {
+        setProfileLoadError(true);
+        setProfileLoading(false);
+        return;
+      }
+      setProfile(data as Profile);
+      setProfileLoading(false);
+    }
+    void loadCurrentProfile().catch(() => {
+      if (!active) return;
+      setProfileLoadError(true);
+      setProfileLoading(false);
+    });
+    return () => { active = false; };
+  }, [initialProfile, router, supabase]);
+
   const mediaUrl = useCallback((path: string) => supabase.storage.from("media").getPublicUrl(path).data.publicUrl, [supabase]);
   const storyAvatars = useMemo(() => groupStoriesForTray(stories), [stories]);
   const storySequence = useMemo(
@@ -69,6 +108,7 @@ function HomeReferenceInner({ profile }: { profile: Profile }) {
   const storyPosition = storyViewer ? Math.max(0, storySequence.findIndex((item) => item.id === storyViewer.id)) : 0;
 
   const loadFeed = useCallback(async (mode = feedMode) => {
+    if (!profile?.id) return;
     setLoading(true);
     setError("");
     try {
@@ -84,13 +124,14 @@ function HomeReferenceInner({ profile }: { profile: Profile }) {
     } finally {
       setLoading(false);
     }
-  }, [feedMode, profile.id, supabase]);
+  }, [feedMode, profile?.id, supabase]);
 
   useEffect(() => {
-    void loadFeed(feedMode);
-  }, [feedMode, loadFeed]);
+    if (profile?.id) void loadFeed(feedMode);
+  }, [profile?.id, feedMode, loadFeed]);
 
   useEffect(() => {
+    if (!profile?.id) return;
     let active = true;
     void Promise.all([
       fetchStories(supabase),
@@ -105,7 +146,26 @@ function HomeReferenceInner({ profile }: { profile: Profile }) {
       // Secondary profile data must never block the feed.
     });
     return () => { active = false; };
-  }, [profile.id, supabase]);
+  }, [profile?.id, supabase]);
+
+  if (profileLoading) {
+    return (
+      <div className="avenzo-reference-home">
+        <header className="ar-topbar">
+          <div className="ar-brand"><BrandLogo size={34} /><span>avenzo<span className="ar-brand-dot">.</span></span></div>
+          <div className="ar-search"><Icon name="search" size={17} /><span>Loading your space…</span></div>
+        </header>
+        <div className="ar-shell">
+          <aside className="ar-sidebar"><div className="ar-skeleton" style={{ minHeight: 260 }} /></aside>
+          <main className="ar-main"><div className="ar-feed-grid">{[0,1,2].map((item) => <div className="ar-skeleton" key={item}><i /><b /><span /><div /></div>)}</div></main>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return <main className="ar-fatal-error" role="alert"><h1>We could not load your Avenzo profile.</h1><p>{profileLoadError ? "Your account profile is currently unavailable. Refresh to retry." : "Please sign in again."}</p><button type="button" onClick={() => window.location.reload()}>Retry</button></main>;
+  }
 
   const refreshFeed = () => loadFeed(feedMode);
 
@@ -369,10 +429,10 @@ class HomeReferenceBoundary extends Component<{ children: ReactNode }, { error: 
   }
 }
 
-export default function HomeReferenceClient({ profile }: { profile: Profile }) {
+export default function HomeReferenceClient({ profile }: { profile?: Profile }) {
   return (
     <HomeReferenceBoundary>
-      <HomeReferenceInner profile={profile} />
+      <HomeReferenceInner initialProfile={profile} />
     </HomeReferenceBoundary>
   );
 }
