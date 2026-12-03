@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import HomeClient from "../home-client";
-import HomeReferenceClient from "../home-reference-client";
 
 export const dynamic = "force-dynamic";
 
