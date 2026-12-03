@@ -17026,3 +17026,47 @@ html body .profile-page .avz-profile-stats{margin-top:64px!important;}
 @media(max-width:760px){.ig-login-page{padding:28px 18px 60px}.ig-float-card{display:none}.ig-login-orb-one{left:-260px}.ig-login-orb-two{right:-280px}.ig-sparkle-one{left:8%;top:13%}.ig-sparkle-two{right:9%;bottom:16%}}
 @media(max-width:480px){.ig-login-page{padding:20px 14px 56px}.ig-login-card{padding:29px 23px 25px;border-radius:19px}.ig-login-heading h1{font-size:25px}.ig-login-heading p{max-width:270px;margin:8px auto 0;font-size:11px}.ig-login-footer{justify-content:center}.ig-login-footer span:last-child{display:none}.ig-login-orb{filter:blur(58px)}}
 @media(prefers-reduced-motion:reduce){.ig-login-page *,.ig-login-page *:before{animation:none!important;transition:none!important}}
+
+
+/* Apple-inspired Avenzo sign-in: quiet, precise, and minimal */
+.ig-login-page{--apple-ink:#1d1d1f;--apple-muted:#86868b;--apple-line:#d2d2d7;position:relative;isolation:isolate;min-height:100svh;display:grid;place-items:center;overflow:hidden;padding:44px 20px 54px;background:#f5f5f7!important;color:var(--apple-ink)!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",sans-serif}
+.apple-login-glow{position:absolute;z-index:-1;width:min(76vw,850px);height:min(56vw,560px);left:50%;top:47%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(201,243,78,.18) 0%,rgba(201,243,78,.08) 32%,rgba(245,245,247,0) 72%);filter:blur(34px);pointer-events:none}
+.ig-login-card{width:min(100%,390px)!important;padding:38px 34px 32px!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:24px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 18px 55px rgba(0,0,0,.065),0 2px 8px rgba(0,0,0,.025)!important;backdrop-filter:blur(22px)!important;animation:appleLoginIn .55s cubic-bezier(.2,.7,.2,1) both!important}
+.ig-login-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 30px!important;color:#1d1d1f!important;font-size:24px!important;font-weight:700!important;letter-spacing:-1.1px!important}
+.apple-brand-image{width:39px!important;height:39px!important;object-fit:contain}
+.ig-login-heading{text-align:center;margin:0 0 29px!important}
+.ig-login-heading h1{margin:0!important;color:#1d1d1f!important;font-size:30px!important;font-weight:700!important;letter-spacing:-1.35px!important;line-height:1.15!important}
+.ig-login-heading p{margin:10px 0 0!important;color:#86868b!important;font-size:13px!important;line-height:1.5!important}
+.ig-login-form{display:flex;flex-direction:column;gap:0}
+.ig-field,.ig-login-form .password-wrap{display:flex;flex-direction:column;gap:8px;margin:0 0 17px!important}
+.ig-field>span,.ig-login-form .auth-label{color:#6e6e73!important;font-size:10px!important;font-weight:650!important;letter-spacing:.35px!important}
+.ig-field input,.ig-login-form .password-control{width:100%;height:48px!important;border:1px solid #d2d2d7!important;border-radius:10px!important;background:#fff!important;color:#1d1d1f!important;outline:none!important;box-shadow:none!important;transition:border-color .18s,box-shadow .18s,background .18s!important}
+.ig-field input{padding:0 13px!important;font-size:13px!important}
+.ig-field input::placeholder,.ig-login-form input::placeholder{color:#a1a1a6!important}
+.ig-field input:focus,.ig-login-form .password-control:focus-within{border-color:#8aab39!important;box-shadow:0 0 0 3px rgba(163,198,68,.15)!important}
+.ig-login-form .password-control{display:flex;align-items:center;padding:0 5px 0 13px!important}
+.ig-login-form .password-control input{height:100%!important;min-width:0;border:0!important;background:transparent!important;color:#1d1d1f!important;font-size:13px!important;box-shadow:none!important}
+.ig-login-form .password-control button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#86868b}
+.ig-login-form .password-control button:hover{background:#f5f5f7;color:#424245}
+.ig-login-options{display:flex;align-items:center;justify-content:space-between;margin:0 0 21px!important}
+.ig-remember{display:flex;align-items:center;gap:8px;color:#6e6e73!important;font-size:11px!important;cursor:pointer}
+.ig-remember input{position:absolute;opacity:0;width:1px;height:1px}
+.ig-checkmark{width:15px;height:15px;position:relative;border:1px solid #c7c7cc;border-radius:4px;background:#fff;transition:.18s}
+.ig-remember input:checked+.ig-checkmark{border-color:#1d1d1f;background:#1d1d1f}
+.ig-remember input:checked+.ig-checkmark:after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.ig-login-options>a{color:#5c7621!important;font-size:11px!important;font-weight:600!important;text-decoration:none}
+.ig-login-options>a:hover,.ig-signup-prompt a:hover{text-decoration:underline}
+.ig-login-submit{width:100%;height:48px!important;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:0!important;border-radius:10px!important;background:#1d1d1f!important;color:#fff!important;font-size:13px!important;font-weight:650!important;letter-spacing:0!important;box-shadow:0 3px 8px rgba(0,0,0,.12)!important;transition:transform .18s,background .18s,box-shadow .18s!important}
+.ig-login-submit:before{display:none!important}
+.ig-login-submit:hover:not(:disabled){transform:translateY(-1px);background:#303034!important;box-shadow:0 6px 14px rgba(0,0,0,.14)!important}
+.ig-login-submit:disabled{opacity:.48;cursor:not-allowed}
+.ig-submit-arrow{display:none}
+.ig-signup-prompt{margin:25px 0 0!important;text-align:center;color:#86868b!important;font-size:11px!important}
+.ig-signup-prompt a{color:#5c7621!important;font-weight:650!important;text-decoration:none}
+.ig-login-message{margin:0 0 14px!important;border-radius:9px!important;font-size:11px!important}
+.ig-login-form .auth-field-error{margin:-10px 0 13px!important;font-size:10px}
+.ig-login-form .turnstile-container{margin:0 0 14px}
+.ig-back-button{margin:12px auto 0;border:0;background:transparent;color:#5c7621;font-size:11px;font-weight:650}
+@keyframes appleLoginIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.ig-login-page{padding:24px 16px!important}.ig-login-card{padding:32px 24px 27px!important;border-radius:20px!important}.ig-login-heading h1{font-size:27px!important}.apple-login-glow{width:120vw;height:90vw}}
+@media(prefers-reduced-motion:reduce){.ig-login-card{animation:none!important}.ig-login-page *{transition:none!important}}
