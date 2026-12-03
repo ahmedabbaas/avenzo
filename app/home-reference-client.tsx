@@ -174,37 +174,37 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   async function toggleLike(post: Post) {
     const liked = post.liked;
     setPosts((current) => current.map((item) => item.id === post.id ? { ...item, liked: !liked, likeCount: Math.max(0, item.likeCount + (liked ? -1 : 1)) } : item));
-    try { await setPostLike(supabase, profile.id, post.id, liked); }
+    try { await setPostLike(supabase, activeProfile.id, post.id, liked); }
     catch { setPosts((current) => current.map((item) => item.id === post.id ? { ...item, liked, likeCount: Math.max(0, item.likeCount + (liked ? 1 : -1)) } : item)); }
   }
 
   async function toggleSave(post: Post) {
     const isSaved = saved.includes(post.id);
     setSaved((current) => isSaved ? current.filter((id) => id !== post.id) : [...current, post.id]);
-    try { await setPostSaved(supabase, profile.id, post.id, isSaved); }
+    try { await setPostSaved(supabase, activeProfile.id, post.id, isSaved); }
     catch { setSaved((current) => isSaved ? [...current, post.id] : current.filter((id) => id !== post.id)); }
   }
 
   async function addComment(post: Post, body: string, parentId?: string | null) {
     try {
-      await createPostComment(supabase, profile.id, post.id, body, parentId || null);
+      await createPostComment(supabase, activeProfile.id, post.id, body, parentId || null);
       await refreshFeed();
       return true;
     } catch { return false; }
   }
 
   async function toggleCommentLike(post: Post, comment: Comment) {
-    await setPostCommentLike(supabase, profile.id, comment.id, Boolean(comment.liked));
+    await setPostCommentLike(supabase, activeProfile.id, comment.id, Boolean(comment.liked));
     await refreshFeed();
   }
 
   async function deleteComment(post: Post, comment: Comment) {
-    await removePostComment(supabase, profile.id, comment.id);
+    await removePostComment(supabase, activeProfile.id, comment.id);
     await refreshFeed();
   }
 
   async function editCaption(post: Post, caption: string) {
-    await updatePostCaption(supabase, profile.id, post.id, caption);
+    await updatePostCaption(supabase, activeProfile.id, post.id, caption);
     setPosts((current) => current.map((item) => item.id === post.id ? { ...item, caption } : item));
   }
 
@@ -217,24 +217,24 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   }
 
   async function repost(post: Post) {
-    await setPostReposted(supabase, profile.id, post.id, Boolean(post.reposted));
+    await setPostReposted(supabase, activeProfile.id, post.id, Boolean(post.reposted));
     await refreshFeed();
   }
 
   async function vote(post: Post, optionId: string) {
     if (!post.poll) return;
-    await setPostPollVote(supabase, profile.id, post.poll.id, optionId, post.poll.selectedOptionId || null);
+    await setPostPollVote(supabase, activeProfile.id, post.poll.id, optionId, post.poll.selectedOptionId || null);
     await refreshFeed();
   }
 
   async function remove(post: Post) {
     if (!window.confirm("Delete this post? This cannot be undone.")) return;
-    await removePost(supabase, profile.id, post);
+    await removePost(supabase, activeProfile.id, post);
     setPosts((current) => current.filter((item) => item.id !== post.id));
   }
 
   async function report(post: Post) {
-    await reportPost(supabase, profile.id, post.id);
+    await reportPost(supabase, activeProfile.id, post.id);
   }
 
   function createPost() {
@@ -281,16 +281,16 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
         <aside className="ar-sidebar">
           <div className="ar-profile">
             <Link href="/home?screen=profile" className="ar-avatar-link">
-              <AvatarImage src={avatarFor(profile)} alt={profile.display_name} size={104} />
+              <AvatarImage src={avatarFor(activeProfile)} alt={activeProfile.display_name} size={104} />
             </Link>
-            <b>{profile.display_name}</b>
-            <span>@{profile.username}<VerifiedBadge verified={profile.verified} /></span>
+            <b>{activeProfile.display_name}</b>
+            <span>@{activeProfile.username}<VerifiedBadge verified={activeProfile.verified} /></span>
             <div className="ar-stats">
               <Link href="/home?screen=profile"><strong>{stats.posts}</strong><small>Posts</small></Link>
               <Link href="/home?screen=profile"><strong>{stats.followers}</strong><small>Followers</small></Link>
               <Link href="/home?screen=profile"><strong>{stats.following}</strong><small>Following</small></Link>
             </div>
-            {profile.bio && <p>{profile.bio}</p>}
+            {activeProfile.bio && <p>{activeProfile.bio}</p>}
           </div>
 
           <div className="ar-sidebar-label">YOUR SPACE</div>
@@ -303,7 +303,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
             ))}
           </nav>
           <button type="button" className="ar-nav-settings" onClick={() => router.push("/settings")}><Icon name="settingsModern" size={19} /> Settings</button>
-          {profile.is_admin && <button type="button" className="ar-nav-settings" onClick={() => router.push("/admin/verification")}><Icon name="userModern" size={19} /> Verification admin</button>}
+          {activeProfile.is_admin && <button type="button" className="ar-nav-settings" onClick={() => router.push("/admin/verification")}><Icon name="userModern" size={19} /> Verification admin</button>}
           <button type="button" className="ar-signout" onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
         </aside>
 
@@ -315,13 +315,13 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
 
           <section className="ar-stories" aria-label="Stories">
             <button type="button" className="ar-story ar-story-own" onClick={() => router.push("/home?create=story")}>
-              <span className="ar-story-ring"><AvatarImage src={avatarFor(profile)} alt="" size={80} /><i>+</i></span>
+              <span className="ar-story-ring"><AvatarImage src={avatarFor(activeProfile)} alt="" size={80} /><i>+</i></span>
               <small>Your story</small>
             </button>
             {storyAvatars.map((story) => (
               <button type="button" className={"ar-story " + (story.viewed ? "viewed" : "unseen")} key={story.id} onClick={() => openStory(story)}>
                 <span className="ar-story-ring"><AvatarImage src={avatarFor(story.profile || profile)} alt="" size={80} /></span>
-                <small>{story.author_id === profile.id ? "Your story" : story.profile?.username || "Member"}</small>
+                <small>{story.author_id === activeProfile.id ? "Your story" : story.profile?.username || "Member"}</small>
               </button>
             ))}
             {storyAvatars.length === 0 && <p className="ar-stories-empty">Moments from people you follow will appear here.</p>}
@@ -358,12 +358,12 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
                   onCommentDelete={(comment) => void deleteComment(post, comment)}
                   onEditCaption={(caption) => void editCaption(post, caption)}
                   onReport={() => void report(post)}
-                  currentUserId={profile.id}
-                  own={post.author_id === profile.id}
+                  currentUserId={activeProfile.id}
+                  own={post.author_id === activeProfile.id}
                   onDelete={() => void remove(post)}
                   autoplayVideo={runtime.feed_autoplay_videos}
                   dataSaving={runtime.data_saving_mode || runtime.use_less_mobile_data}
-                  commentAvatarUrl={avatarFor(profile)}
+                  commentAvatarUrl={avatarFor(activeProfile)}
                 />
               ))}
             </div>
@@ -376,13 +376,13 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
         <Link href="/home?screen=explore" aria-label="Discover"><Icon name="search" size={21} /></Link>
         <button type="button" onClick={createPost} aria-label="Create"><Icon name="plus" size={22} /></button>
         <Link href="/reels" aria-label="Clips"><Icon name="filmModern" size={21} /></Link>
-        <Link href="/home?screen=profile" aria-label="Profile"><AvatarImage src={avatarFor(profile)} alt="" size={28} /></Link>
+        <Link href="/home?screen=profile" aria-label="Profile"><AvatarImage src={avatarFor(activeProfile)} alt="" size={28} /></Link>
       </nav>
 
       {storyViewer && <StoryViewer
         story={storyViewer}
         fallbackProfile={profile}
-        currentUserId={profile.id}
+        currentUserId={activeProfile.id}
         mediaUrl={mediaUrl}
         onClose={() => setStoryViewer(null)}
         onNext={() => setStoryViewer((current) => {
