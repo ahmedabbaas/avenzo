@@ -10,7 +10,6 @@ import TurnstileWidget, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "../../features/auth/validation";
-import { Camera, Heart, MessageCircle, Sparkles } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -167,27 +166,18 @@ export default function LoginPage() {
 
   return (
     <main className="ig-login-page">
-      <div className="ig-login-backdrop" aria-hidden="true">
-        <span className="ig-login-orb ig-login-orb-one" />
-        <span className="ig-login-orb ig-login-orb-two" />
-        <span className="ig-login-orb ig-login-orb-three" />
-        <div className="ig-float-card ig-float-heart"><Heart size={19} fill="currentColor" /><span>Moments worth sharing</span></div>
-        <div className="ig-float-card ig-float-camera"><Camera size={20} /><span>Capture your world</span></div>
-        <div className="ig-float-card ig-float-chat"><MessageCircle size={19} /><span>Stay connected</span></div>
-        <span className="ig-sparkle ig-sparkle-one"><Sparkles size={22} /></span>
-        <span className="ig-sparkle ig-sparkle-two"><Sparkles size={15} /></span>
-      </div>
+      <div className="apple-login-glow" aria-hidden="true" />
 
       <section className="ig-login-card" aria-labelledby="ig-login-title">
         <div className="ig-login-brand">
-          <div className="ig-login-logo"><BrandLogo size={48} priority /></div>
-          <span>AVENZO</span>
+          <BrandLogo size={42} priority className="apple-brand-image" />
+          <span>avenzo</span>
         </div>
 
         <div className="ig-login-heading">
-          <span className="ig-login-eyebrow">YOUR WORLD, TOGETHER</span>
+          
           <h1 id="ig-login-title">{mfaRequired ? "One last step." : "Welcome back"}</h1>
-          <p>{mfaRequired ? "Enter your authenticator code to continue." : "Connect with friends and share your moments."}</p>
+          <p>{mfaRequired ? "Enter your authenticator code to continue." : "Sign in to continue to your world."}</p>
         </div>
 
         <form className="ig-login-form" onSubmit={mfaRequired ? verifyMfa : submit}>
@@ -284,22 +274,10 @@ export default function LoginPage() {
         </form>
 
         {!mfaRequired && (
-          <>
-            <div className="ig-divider"><span /> <b>OR</b> <span /></div>
-            <button type="button" className="ig-google-button" onClick={() => setStatus("Google sign-in is not connected in this frontend-only design.")}>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#FF3D00" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#4CAF50" d="M12.6 27.5a12 12 0 0 1 0-7v-5.3H5.8a20 20 0 0 0 0 17.6l6.8-5.3Z"/><path fill="#1976D2" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.2l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
-              Continue with Google
-            </button>
-            <p className="ig-signup-prompt">Don’t have an account? <Link href="/signup">Sign up</Link></p>
-          </>
+          <p className="ig-signup-prompt">New to Avenzo? <Link href="/signup">Create an account</Link></p>
         )}
-        {mfaRequired && <p className="ig-signup-prompt">Two-factor verification keeps your account safe.</p>}
+        {mfaRequired && <p className="ig-signup-prompt">Your account is protected with two-factor verification.</p>}
       </section>
-
-      <footer className="ig-login-footer">
-        <span>© 2026 AVENZO</span>
-        <span>SHARE YOUR WORLD</span>
-      </footer>
     </main>
   );
 }
