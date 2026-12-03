@@ -10,6 +10,7 @@ import TurnstileWidget, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "../../features/auth/validation";
+import ThemeSwitch from "../../components/theme-switch";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -166,6 +167,7 @@ export default function LoginPage() {
 
   return (
     <main className="ig-login-page">
+      <div className="ig-login-theme"><ThemeSwitch /></div>
       <div className="apple-login-glow" aria-hidden="true" />
 
       <section className="ig-login-card" aria-labelledby="ig-login-title">
