@@ -1,15 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import ThemeSwitch from "../../components/theme-switch";
 import PasswordField from "../_components/password-field";
 import BrandLogo from "../../components/brand-logo";
-import Icon from "../../features/social/components/icon";
 import TurnstileWidget, {
   readTurnstileToken,
   resetTurnstile,
 } from "../_components/turnstile-widget";
-import SiteFooter from "../_components/site-footer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "../../features/auth/validation";
