@@ -147,3 +147,5 @@ html[data-theme="dark"] .avenzo-reference-home{
 
 .avenzo-reference-home .ar-fatal-error,.ar-fatal-error{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;background:#090b09;color:#f5f7f1;text-align:center}
 .ar-fatal-error h1{margin:0;font-size:22px}.ar-fatal-error p{max-width:600px;color:#c5cbbf;font-size:13px}.ar-fatal-error button{padding:10px 16px;border:0;border-radius:10px;background:#c9f34e;color:#18200a;font-weight:800;cursor:pointer}
+
+.avenzo-reference-home .ar-notice{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 12px;padding:12px 15px;border:1px solid color-mix(in srgb,var(--ar-accent) 45%,var(--ar-line));border-radius:12px;background:color-mix(in srgb,var(--ar-accent) 12%,var(--ar-card));color:var(--ar-ink);font-size:11px}.avenzo-reference-home .ar-notice button{border:0;background:transparent;color:var(--ar-ink);font-weight:850;cursor:pointer}
