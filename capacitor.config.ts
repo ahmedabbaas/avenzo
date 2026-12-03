@@ -1,6 +1,6 @@
 const config = {
   appId: "com.avenzo.app",
-  appName: "AVENZO",
+  appName: "AVENZO", // Android now loads the current production app domain.
   webDir: "mobile-shell",
   server: {
     url: "https://avenzoapp.vercel.app",
