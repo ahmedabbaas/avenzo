@@ -9,6 +9,7 @@ import "./avenzo-2.1.css";
 import "./avenzo-design-system-v3.css";
 import "./avenzo-premium-foundation.css";
 import "./avenzo-home-refresh.css";
+import "./home-reference-page.css";
 import PreferencesBootstrap from "../features/settings/components/preferences-bootstrap";
 import NetworkStatus from "../components/network-status";
 import ServiceWorkerRegister from "../components/service-worker-register";
