@@ -15,8 +15,8 @@ export default async function HomePage({
   }>;
 }) {
   const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = typeof claims?.sub === "string" ? claims.sub : "";
+  const { data } = await supabase.auth.getClaims();
+  const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
 
   if (!userId) redirect("/login");
 
