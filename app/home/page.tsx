@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import HomeClient from "../home-client";
+import HomeReferenceClient from "../home-reference-client";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,10 @@ export default async function HomePage({
     params.create === "story"
       ? params.create
       : undefined;
+
+  if ((!initialScreen || initialScreen === "home") && !initialCreateMode && params.create !== "drafts") {
+    return <HomeReferenceClient profile={profile} />;
+  }
 
   return (
     <HomeClient
