@@ -61,6 +61,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [storyViewer, setStoryViewer] = useState<Story | null>(null);
 
   useEffect(() => {
@@ -116,11 +117,10 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
         ? await fetchFeedPostsPage(supabase, profile.id, null, 36)
         : await fetchExplorePostsPage(supabase, profile.id, null, 36);
       setPosts(page.posts);
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      const missingSocialSchema = /PGRST205|42P01|relation .* does not exist|could not find the table/i.test(message);
+    } catch {
+      // The social tables were intentionally removed; show the honest empty state instead of a broken-feed alert.
       setPosts([]);
-      setError(missingSocialSchema ? "" : "Feed could not load. Check your connection and retry.");
+      setError("");
     } finally {
       setLoading(false);
     }
@@ -238,7 +238,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   }
 
   function createPost() {
-    router.push("/home?create=post");
+    setNotice("Post publishing is paused because the social backend tables have been removed.");
   }
 
   function openStory(story: Story) {
@@ -314,7 +314,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
           </section>
 
           <section className="ar-stories" aria-label="Stories">
-            <button type="button" className="ar-story ar-story-own" onClick={() => router.push("/home?create=story")}>
+            <button type="button" className="ar-story ar-story-own" onClick={() => setNotice("Story publishing is paused because the Stories backend table has been removed.")}>
               <span className="ar-story-ring"><AvatarImage src={avatarFor(activeProfile)} alt="" size={80} /><i>+</i></span>
               <small>Your story</small>
             </button>
@@ -335,6 +335,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
             </div>
           </section>
 
+          {notice && <div className="ar-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice("")}>Dismiss</button></div>}
           {error && <div className="ar-error" role="alert"><span>{error}</span><button type="button" onClick={() => void loadFeed()}>Retry</button></div>}
           {loading ? (
             <div className="ar-feed-grid" aria-label="Loading feed">{[0,1,2].map((item) => <div className="ar-skeleton" key={item}><i /><b /><span /><div /></div>)}</div>
