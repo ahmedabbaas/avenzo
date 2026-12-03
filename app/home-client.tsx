@@ -1500,7 +1500,7 @@ export default function HomeClient({
   }
 
   return (
-    <div className={"social-app screen-" + screen}>
+    <div className={"social-app screen-" + screen + (screen === "home" ? " avenzo-home-refresh" : "")}>
       <header className="top">
         {screen === "home" && (
           <div className="avenzo-mobile-home-bar" style={{ display: "none" }}>
