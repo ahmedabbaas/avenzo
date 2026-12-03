@@ -76,8 +76,11 @@ function HomeReferenceInner({ profile }: { profile: Profile }) {
         ? await fetchFeedPostsPage(supabase, profile.id, null, 36)
         : await fetchExplorePostsPage(supabase, profile.id, null, 36);
       setPosts(page.posts);
-    } catch {
-      setError("Feed could not load. Check your connection and retry.");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      const missingSocialSchema = /PGRST205|42P01|relation .* does not exist|could not find the table/i.test(message);
+      setPosts([]);
+      setError(missingSocialSchema ? "" : "Feed could not load. Check your connection and retry.");
     } finally {
       setLoading(false);
     }
