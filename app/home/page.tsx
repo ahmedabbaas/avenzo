@@ -71,7 +71,7 @@ export default async function HomePage({
       : undefined;
 
   if ((!initialScreen || initialScreen === "home") && !initialCreateMode && params.create !== "drafts") {
-    return <HomeReferenceClient profile={profile} />;
+    return <main style={{ minHeight: "100vh", background: "#f4f5f2", color: "#171a18", padding: 48, fontSize: 24, fontWeight: 800 }}>Avenzo home route is rendering.</main>;
   }
 
   return (
