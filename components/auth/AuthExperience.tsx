@@ -30,6 +30,7 @@ function CustomCursor() {
     const hover = (event: Event) => {
       const target = event.target as HTMLElement;
       cursor.classList.toggle("is-hover", Boolean(target.closest("button,a,input,label,[data-cursor='hover']")));
+      cursor.classList.toggle("is-input", Boolean(target.closest("input,textarea,[contenteditable='true']")));
     };
     const down = () => cursor.classList.add("is-down");
     const up = () => cursor.classList.remove("is-down");
