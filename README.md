@@ -42,13 +42,16 @@ AVENZO does not seed production with fake users, fake followers, fake posts, fak
 Copy `.env.example`.
 
 ```env
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 ```
 
-Turnstile is optional. When it is not configured, the app continues without the challenge layer.
+Turnstile is optional. When it is not configured, the app continues without the challenge layer.\n\n`SUPABASE_SERVICE_ROLE_KEY` is server-only and is used by the signup API to store an optional profile photo before email verification. Never prefix it with `NEXT_PUBLIC_` or expose it in browser code. Email verification and password recovery are handled by Supabase Auth; configure the production and preview callback URLs in Supabase Auth URL settings.
 
 Public Supabase URL/publishable-key fallbacks exist in the app for the current AVENZO project. Private admin/service-role secrets are not required by the Vercel app.
 
