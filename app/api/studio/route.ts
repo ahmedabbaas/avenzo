@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 import { cleanText, isStudioView, ownStudioMedia, STUDIO_BUCKET, studioUuid } from "../../../features/studio/contract";
 import type { Card, Post, Snapshot } from "../../../features/studio/contract";
+import { verifyStudioMediaHeader } from "../../../features/studio/media-verification";
 
 export const dynamic = "force-dynamic";
 const options = { "Cache-Control": "private, no-store" };
@@ -169,8 +170,12 @@ export async function POST(request: Request) {
        (kind==="clip"&&mediaType!=="video")||(mediaPath?!ownStudioMedia(mediaPath,user,mediaType):mediaType!=null))
         return response({error:"Add a valid caption or supported media."},400);
       if(mediaPath&&typeof mediaPath==="string") {
-        const {error}=await db.storage.from(STUDIO_BUCKET).createSignedUrl(mediaPath,30);
-        if(error) return response({error:"The media upload could not be found. Try again."},400);
+        const signed = await db.storage.from(STUDIO_BUCKET).createSignedUrl(mediaPath, 30);
+        if (!signed.data?.signedUrl) return response({error:"The media upload could not be found. Try again."},400);
+        const verified = await verifyStudioMediaHeader(signed.data.signedUrl, mediaPath);
+        if (verified === "missing") return response({error:"The media upload could not be found. Try again."},400);
+        if (verified === "invalid") return response({error:"This file does not match a supported media format. Select another file."},422);
+        if (verified === "unavailable") return response({error:"Media could not be checked right now. Try publishing again."},503);
       }
       const row=dataOf<{id:string}>(await db.from("studio_posts").insert({author_id:user,kind,body,media_path:mediaPath??null,media_type:mediaType??null}).select("id").single());
       return response({ok:true,id:row?.id},201);
