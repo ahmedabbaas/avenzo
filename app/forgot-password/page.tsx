@@ -1,14 +1,12 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import BrandLogo from "../../components/brand-logo";
-import ThemeSwitch from "../../components/theme-switch";
-import AuthBrandPanel from "../_components/auth-brand-panel";
+import Link from "next/link";
+import StudioAccessShell from "../_components/studio-access-shell";
 import TurnstileWidget, {
   readTurnstileToken,
   resetTurnstile,
 } from "../_components/turnstile-widget";
-import SiteFooter from "../_components/site-footer";
 import { isValidEmail, normalizeEmail } from "../../features/auth/validation";
 
 export default function ForgotPasswordPage() {
@@ -20,6 +18,7 @@ export default function ForgotPasswordPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || sent) return;
     setStatus("");
     setEmailError("");
     const cleanEmail = normalizeEmail(email);
@@ -64,6 +63,7 @@ export default function ForgotPasswordPage() {
           "If an account exists for that email, a reset link has been sent."
       );
     } catch {
+      resetTurnstile();
       setStatus("Unable to reach AVENZO right now.");
     } finally {
       setBusy(false);
@@ -71,63 +71,19 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="auth-shell">
-      <div className="premium-login-tools"><ThemeSwitch /></div>
-
-      <AuthBrandPanel context="ACCOUNT RECOVERY" />
-
-      <section className="auth-card">
-        <a href="/login" aria-label="AVENZO sign in" className="premium-auth-logo"><BrandLogo size={72} /></a>
-        <div className="eyebrow">RECOVER ACCESS</div>
-        <h1>Reset your password.</h1>
-        <p className="auth-sub">
-          Enter the email linked to your account. We’ll send a secure reset
-          link if the account exists.
-        </p>
-
-        <form className="auth-form" onSubmit={submit}>
-          <label className="auth-label" htmlFor="recovery-email">
-            Email address
-          </label>
-          <input
-            id="recovery-email"
-            type="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setEmailError("");
-              setStatus("");
-            }}
-            placeholder="Email address"
-            autoComplete="email"
-            required
-            aria-invalid={Boolean(emailError)}
-            aria-describedby={emailError ? "recovery-email-error" : undefined}
-          />
-          {emailError && (
-            <p className="auth-field-error" id="recovery-email-error" role="alert">
-              {emailError}
-            </p>
-          )}
-
-          <TurnstileWidget action="password_reset" />
-
-          {status && (
-            <div className="auth-message" role="status">
-              {status}
-            </div>
-          )}
-
-          <button className="auth-submit" disabled={busy || sent}>
-            {busy ? "Sending…" : sent ? "Reset link sent" : "Send Reset Link"}
-          </button>
-        </form>
-
-        <div className="auth-links auth-links-center">
-          <a href="/login">Back to Login</a>
-        </div>
-      </section>
-      <SiteFooter />
-    </main>
+    <StudioAccessShell layout="recovery" title="Reset your password"
+      description="Enter your email to request a password reset link."
+      alternate={<Link href="/login">Back to log in</Link>}>
+      <form className="studio-access-form" onSubmit={submit}>
+        <label className="studio-access-field" htmlFor="recovery-email">
+          <span>Email address</span>
+          <input id="recovery-email" type="email" autoComplete="email" value={email} onChange={event=>{setEmail(event.target.value);setEmailError("");setStatus("");setSent(false);}} placeholder="Enter your email" required disabled={busy} aria-invalid={Boolean(emailError)} aria-describedby={emailError?"recovery-email-error":undefined}/>
+        </label>
+        {emailError&&<p className="studio-access-error" id="recovery-email-error" role="alert">{emailError}</p>}
+        <TurnstileWidget action="password_reset"/>
+        {status&&<p className={sent?"studio-access-recovery-success":"studio-access-status"} role="status">{status}</p>}
+        <button type="submit" className="studio-access-submit" disabled={busy||sent}>{busy?"Sending…":"Send reset link"}</button>
+      </form>
+    </StudioAccessShell>
   );
 }

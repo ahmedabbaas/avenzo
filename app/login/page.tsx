@@ -63,6 +63,7 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setStatus("");
     setIdentifierError("");
     setPasswordError("");
@@ -125,6 +126,7 @@ export default function LoginPage() {
 
       router.replace("/home");
     } catch {
+      resetTurnstile();
       setStatus("Unable to reach AVENZO right now.");
     } finally {
       setBusy(false);
@@ -133,6 +135,7 @@ export default function LoginPage() {
 
   async function verifyMfa(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
 
     if (mfaCode.length !== 6) {
       setStatus("Enter the 6-digit authenticator code.");
@@ -166,6 +169,7 @@ export default function LoginPage() {
 
   return (
     <StudioAccessShell
+      layout="login"
       title={mfaRequired?"Two-step verification":"Log in"}
       description={mfaRequired?"Enter the six-digit code from your authenticator app.":undefined}
       alternate={!mfaRequired?<><span>New to AVENZO?</span> <Link href="/signup">Create an account</Link></>:undefined}
