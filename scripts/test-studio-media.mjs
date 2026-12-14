@@ -58,10 +58,32 @@ test("publish probes the uploaded bytes before inserting a Reel", async () => {
         return profile;
       }
       assert.equal(table, "studio_posts");
-      return {insert: (row) => {
-        inserted.push(row);
-        return {select: () => ({single: async () => ({data: {id: id(199)}, error: null})})};
-      }};
+      return {
+        insert: (row) => {
+          if (row.media_path && inserted.some(existing => existing.media_path === row.media_path)) {
+            return {select: () => ({single: async () => ({data: null, error: {code: "23505"}})})};
+          }
+          const saved = {...row, id: id(199 + inserted.length)};
+          inserted.push(saved);
+          return {select: () => ({single: async () => ({data: {id: saved.id}, error: null})})};
+        },
+        select: () => {
+          const filters = {};
+          const lookup = {
+            eq: (key, value) => {
+              filters[key] = value;
+              return lookup;
+            },
+            maybeSingle: async () => {
+              assert.deepEqual(Object.keys(filters).sort(), ["author_id", "media_path"]);
+              const match = inserted.find(row =>
+                row.author_id === filters.author_id && row.media_path === filters.media_path);
+              return {data: match ?? null, error: null};
+            },
+          };
+          return lookup;
+        },
+      };
     },
   };
   const route = await loadTs("app/api/studio/route.ts", {
@@ -94,6 +116,18 @@ test("publish probes the uploaded bytes before inserting a Reel", async () => {
   assert.equal((await send()).status, 400);
   assert.equal(inserted.length, 2, "invalid or unavailable uploads make no posts");
   assert.equal((await send({kind: "post", body: "Text only", mediaPath: null, mediaType: null})).status, 201);
+
+  fetchStatus = 206;
+  sign = true;
+  bytes = mp4Prefix;
+  const replay = await send();
+  assert.equal(replay.status, 200);
+  assert.deepEqual(await replay.json(), {ok: true, id: inserted[0].id});
+  assert.equal(inserted.length, 3, "acknowledging a committed retry must not create another post");
+  const changed = await send({body: "A different caption on the same upload"});
+  assert.equal(changed.status, 409);
+  assert.equal((await changed.json()).code, "MEDIA_ALREADY_PUBLISHED");
+  assert.equal(inserted[0].body, "", "a retry must not silently overwrite the original post");
 });
 
 test("actual policies require matching owned media and keep draft/private storage scoped", async () => {

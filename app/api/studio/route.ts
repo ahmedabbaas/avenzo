@@ -177,7 +177,23 @@ export async function POST(request: Request) {
         if (verified === "invalid") return response({error:"This file does not match a supported media format. Select another file."},422);
         if (verified === "unavailable") return response({error:"Media could not be checked right now. Try publishing again."},503);
       }
-      const row=dataOf<{id:string}>(await db.from("studio_posts").insert({author_id:user,kind,body,media_path:mediaPath??null,media_type:mediaType??null}).select("id").single());
+      const inserted = await db.from("studio_posts")
+        .insert({author_id:user,kind,body,media_path:mediaPath??null,media_type:mediaType??null})
+        .select("id").single();
+      if (inserted.error?.code === "23505" && typeof mediaPath === "string" && mediaPath) {
+        // The composer reuses a successfully uploaded file when it retries.
+        // If the first publish committed but its response was lost, recover
+        // that exact post without changing or duplicating it.
+        const existing = dataOf<Pick<Post, "id" | "kind" | "body" | "media_type">>(await db.from("studio_posts")
+          .select("id,kind,body,media_type").eq("author_id",user).eq("media_path",mediaPath).maybeSingle());
+        if (existing) {
+          if (existing.kind === kind && existing.body === body && existing.media_type === mediaType) {
+            return response({ok:true,id:existing.id});
+          }
+          return response({code:"MEDIA_ALREADY_PUBLISHED",error:"This upload is already published. Choose another file to start a new post."},409);
+        }
+      }
+      const row = dataOf<{id:string}>(inserted);
       return response({ok:true,id:row?.id},201);
     }
     if (action==="like"||action==="save") {
