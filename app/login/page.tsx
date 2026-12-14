@@ -2,9 +2,6 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import PasswordField from "../_components/password-field";
-import Image from "next/image";
-import { ArrowUpRight, Globe2, ShieldCheck } from "lucide-react";
-import "./studio-access.css";
 import TurnstileWidget, {
   readTurnstileToken,
   resetTurnstile,
@@ -12,7 +9,7 @@ import TurnstileWidget, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "../../features/auth/validation";
-import ThemeSwitch from "../../components/theme-switch";
+import StudioAccessShell from "../_components/studio-access-shell";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -168,34 +165,15 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="studio-access">
-      <section className="studio-access-visual" aria-label="About AVENZO">
-        <div className="studio-access-brand">
-          <Image src="/avenzo-logo-premium.png" alt="" width={48} height={48} priority />
-          <span>AVENZO<span className="studio-access-dot">.</span></span>
-        </div>
-        <div className="studio-access-editorial">
-          <div className="studio-access-kicker"><span /> THE SOCIAL SPACE</div>
-          <p>Good company.<br /><em>On your terms.</em></p>
-          <div className="studio-access-caption">A place for your people, the everyday moments and everything worth sharing.</div>
-        </div>
-        <div className="studio-access-visual-footer"><span>AVENZO / WEB</span><Globe2 size={18} aria-hidden="true" /></div>
-      </section>
-      <section className="studio-access-side" aria-labelledby="studio-access-title">
-        <header className="studio-access-top">
-          <div className="studio-access-mobile-brand"><Image src="/avenzo-logo-premium.png" alt="" width={46} height={46} priority /><span>AVENZO.</span></div>
-          <ThemeSwitch />
-        </header>
-        <div className="studio-access-form-wrap">
-          <div className="studio-access-micro"><ShieldCheck size={16} aria-hidden="true" /> {mfaRequired ? "TWO-STEP VERIFICATION" : "YOUR ACCOUNT"}</div>
-          <div className="studio-access-heading">
-            <h1 id="studio-access-title">{mfaRequired ? "One last step." : "Welcome back."}</h1>
-            <p>{mfaRequired ? "Enter the six-digit code from your authenticator app." : "Sign in to catch up with your people."}</p>
-          </div>
+    <StudioAccessShell
+      title={mfaRequired?"Two-step verification":"Log in"}
+      description={mfaRequired?"Enter the six-digit code from your authenticator app.":undefined}
+      alternate={!mfaRequired?<><span>New to AVENZO?</span> <Link href="/signup">Create an account</Link></>:undefined}
+    >
         <form className="studio-access-form" onSubmit={mfaRequired ? verifyMfa : submit}>
           {mfaRequired ? (
             <label className="studio-access-field" htmlFor="mfa-code">
-              <span>AUTHENTICATOR CODE</span>
+              <span>Authenticator code</span>
               <input
                 id="mfa-code"
                 value={mfaCode}
@@ -266,7 +244,6 @@ export default function LoginPage() {
             disabled={busy || (mfaRequired ? mfaCode.length !== 6 : !identifier.trim() || !password)}
           >
             <span>{busy ? "Please wait…" : mfaRequired ? "Verify & Continue" : "Log in"}</span>
-            <ArrowUpRight size={19} aria-hidden="true" />
           </button>
 
           {mfaRequired && (
@@ -285,15 +262,6 @@ export default function LoginPage() {
           )}
         </form>
 
-        {!mfaRequired && (
-          <p className="studio-access-signup">New to Avenzo? <Link href="/signup">Create an account</Link></p>
-        )}
-        {mfaRequired && <p className="studio-access-signup">Your account is protected with two-factor verification.</p>}
-        </div>
-        <footer className="studio-access-footer">
-          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><span>AVENZO</span>
-        </footer>
-      </section>
-    </main>
+    </StudioAccessShell>
   );
 }
