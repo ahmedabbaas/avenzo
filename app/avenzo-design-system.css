@@ -4593,3 +4593,7 @@ html.avenzo-android-app .avenzo-next .settings-desktop-hub { display:none!import
   .avenzo-next :is(.social-app .left-nav button,.social-app .post-actions button,.reels-page .reel-actions-rail button,.rich-create-panel .create-type-tabs button,.profile-header-avatar button) { transition:none!important; }
   .avenzo-next :is(.social-app,.messages-page,.reels-page,.rich-create-panel,.settings-shell) svg[aria-hidden="true"] { transition:none!important; }
 }
+
+/* Shared Studio production palette. Inherited by web and the Capacitor shell. */
+:root{--avz-canvas:#fafafa;--avz-surface:#ffffff;--avz-soft:#f0f1f3;--avz-ink:#18191d;--avz-muted:#686c76;--avz-line:#e5e6ea;--avz-action:#202127;--avz-action-ink:#ffffff}
+[data-theme="dark"]{--avz-canvas:#0c0d10;--avz-surface:#141519;--avz-soft:#202126;--avz-ink:#f4f4f6;--avz-muted:#a0a3af;--avz-line:#2a2c33;--avz-action:#eceef3;--avz-action-ink:#17181c}

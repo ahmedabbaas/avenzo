@@ -170,8 +170,8 @@ export default function LoginPage() {
   return (
     <StudioAccessShell
       layout="login"
-      title={mfaRequired?"Two-step verification":"Log in"}
-      description={mfaRequired?"Enter the six-digit code from your authenticator app.":undefined}
+      title={mfaRequired?"Two-step verification":"Welcome back."}
+      description={mfaRequired?"Enter the six-digit code from your authenticator app.":"Your world is waiting. Make yourself at home."}
       alternate={!mfaRequired?<><span>New to AVENZO?</span> <Link href="/signup">Create an account</Link></>:undefined}
     >
         <form className="studio-access-form" onSubmit={mfaRequired ? verifyMfa : submit}>

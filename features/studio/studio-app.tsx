@@ -174,6 +174,13 @@ export default function StudioApp() {
                {data.nextBefore&&!post&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
              </div>}
         </main>
+        {homeFeed&&<aside className="st-discovery-rail" aria-label="Explore AVENZO">
+          <h2>Make it your world.</h2><p>A new perspective. A familiar face. Your next favourite moment.</p>
+          <Link href={studioLink("discover")}><Compass size={22}/><span>Find your people<small>Discover your next connection</small></span></Link>
+          <Link href={studioLink("clips")}><Clapperboard size={22}/><span>A little inspiration<small>See what’s playing on Reels</small></span></Link>
+          <Link href={studioLink("saved")}><Bookmark size={22}/><span>Worth keeping<small>Revisit your saved posts</small></span></Link>
+          <small>AVENZO · CONNECT. SHARE. BELONG.</small>
+        </aside>}
       </div>
       <nav className="st-mobile-nav" aria-label="Mobile navigation">{mobileNav.map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
 

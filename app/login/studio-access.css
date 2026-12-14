@@ -1,16 +1,13 @@
 .studio-access {
-  --ac-bg:#f4f4f2;--ac-card:#fff;--ac-line:#dadcd5;--ac-ink:#181916;--ac-muted:#555b50;
-  --ac-soft:#f1f2ef;--ac-button:#d0f749;--ac-button-ink:#1b2505;--ac-focus:#4d6621;
+  --ac-bg:var(--avz-canvas);--ac-card:var(--avz-surface);--ac-line:var(--avz-line);--ac-ink:var(--avz-ink);--ac-muted:var(--avz-muted);
+  --ac-soft:var(--avz-soft);--ac-button:var(--avz-action);--ac-button-ink:var(--avz-action-ink);--ac-focus:var(--avz-ink);
   --ac-alert:#963136;--ac-alert-bg:#fff2f1;
   box-sizing:border-box;min-height:100svh;
   display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;
   gap:16px;padding:20px 22px;background:var(--ac-bg);color:var(--ac-ink);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
 }
-[data-theme="dark"] .studio-access {
-  --ac-bg:#121311;--ac-card:#1b1c19;--ac-line:#3c4035;--ac-ink:#f5f5f1;--ac-muted:#bdc3b4;
-  --ac-soft:#262823;--ac-focus:#d0f749;--ac-alert:#ffc7ca;--ac-alert-bg:#362527;
-}
+[data-theme="dark"] .studio-access {--ac-alert:#ffc7ca;--ac-alert-bg:#362527;}
 .studio-access-top{width:100%;max-width:1180px;display:flex;justify-content:flex-end}
 .studio-access-top .premium-theme-switch{position:static;inset:auto;display:inline-flex;align-items:center;gap:7px;background:var(--ac-card);color:var(--ac-ink);border:1px solid var(--ac-line);border-radius:9px;box-shadow:none;padding:7px 10px}
 .studio-access-side{width:min(100%,420px);margin:18px auto;min-width:0}
@@ -49,7 +46,7 @@
   text-decoration:none;font:inherit;font-weight:750;cursor:pointer
 }
 .studio-access-submit:disabled{cursor:not-allowed;opacity:.57}
-.studio-access-submit:hover:not(:disabled){background:#c3ea3c}
+.studio-access-submit:hover:not(:disabled){filter:brightness(.85)}
 .studio-access-signup{padding:16px 8px;margin:10px 0 0;text-align:center;color:var(--ac-muted);font-size:13px}
 .studio-access-footer{display:flex;gap:16px;align-items:center;font-size:12px}
 .studio-access-field-note{display:grid;gap:4px;margin-top:-6px;font-size:12px;line-height:1.45;color:var(--ac-muted)}
@@ -70,20 +67,25 @@
  .studio-access-form-wrap{padding:21px 17px}
 }
 
-/* Guest pages use the sample's quiet inset surface, not its imagery or layout
-   content. The stand-alone signup route retains its own page and form. */
-.studio-access-login,.studio-access-recovery{--ac-frame:#e5e8de;background:var(--ac-frame)}
-[data-theme="dark"] :is(.studio-access-login,.studio-access-recovery){--ac-frame:#0d100d}
-.studio-access-recovery-success{margin:0;padding:10px 12px;border-radius:8px;background:var(--ac-soft);color:var(--ac-ink);font-size:13px}
-@media(min-width:880px){
-  :is(.studio-access-login,.studio-access-recovery){
-    position:relative;isolation:isolate;padding:32px 48px;min-height:100svh
-  }
-  :is(.studio-access-login,.studio-access-recovery)::before{
-    content:"";position:absolute;inset:24px max(25px,calc((100% - 1230px)/2));z-index:-1;
-    border:1px solid var(--ac-line);border-radius:27px;background:var(--ac-bg);pointer-events:none
-  }
-  :is(.studio-access-login,.studio-access-recovery) .studio-access-top{max-width:1110px;padding-inline:14px;padding-top:10px}
-  :is(.studio-access-login,.studio-access-recovery) .studio-access-side{width:min(100%,430px)}
-  :is(.studio-access-login,.studio-access-recovery) .studio-access-form-wrap{padding:32px 39px;border-radius:20px}
-}
+
+.studio-access-stage{display:grid;grid-template-columns:1.15fr 1fr;width:min(1120px,100%);min-height:660px;align-items:center;gap:64px}
+.studio-access-story{position:relative;isolation:isolate;overflow:hidden;align-self:stretch;border-radius:24px;background:#16191c;color:white;display:flex;flex-direction:column;justify-content:space-between;padding:42px}
+.studio-access-story::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#080c1070,#080c1020 30%,#080c10e6),url('/avenzo-studio-hero.webp') center/cover;filter:grayscale(1)}
+.studio-access-wordmark{font-size:21px;font-weight:750;letter-spacing:.18em}
+.studio-access-kicker,.studio-access-story-foot{font-size:10px;letter-spacing:.2em;font-weight:600}
+.avenzo-next .studio-access-story h2{color:#fff!important;font-size:clamp(32px,4vw,54px);line-height:1.06;letter-spacing:-.055em;font-weight:650;margin:18px 0}
+.studio-access-story p{color:#e0e2e6;font-size:15px;line-height:1.65;max-width:290px}
+.studio-access-side{width:100%;max-width:400px}
+.studio-access-form-wrap{padding:30px 20px;background:transparent;border:0}
+.studio-access-signup{background:transparent;border:0;margin-top:0}
+.studio-access-heading{text-align:left;margin-bottom:30px}
+.studio-access-logo{margin:0 0 25px;width:48px;height:48px}
+.studio-access-heading h1{font-size:34px}
+.studio-access-form{gap:18px}
+.avenzo-next .studio-access .studio-access-field input,.avenzo-next .studio-access .password-control{min-height:50px;border-radius:11px!important;background:var(--ac-card)!important}
+.avenzo-next .studio-access .password-control input{min-height:48px}
+.studio-access-submit{min-height:50px;border-radius:11px;margin-top:5px}
+.studio-access-footer{padding:12px}
+.studio-access-recovery-success{font-size:14px;color:var(--ac-ink);line-height:1.6}
+@media(max-width:879px){.studio-access-stage{grid-template-columns:1fr;min-height:0;max-width:440px;gap:0}.studio-access-story{display:none}.studio-access-side{margin:auto}.studio-access-form-wrap{padding:28px 20px}.studio-access-heading{text-align:center}.studio-access-logo{margin:0 auto 24px}.studio-access{padding:20px 16px}.studio-access-field input{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.studio-access-stage{animation:access-enter .35s ease-out both}@keyframes access-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
