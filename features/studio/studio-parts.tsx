@@ -31,7 +31,7 @@ export function useRefresh(){
   const tick=useCallback(()=>setCounter(v=>v+1),[]);
   return [counter,tick] as const;
 }
-function storageUrl(value?:string|null) {
+export function storageUrl(value?:string|null) {
   if(!value)return null;
   try{
     const u=new URL(value);

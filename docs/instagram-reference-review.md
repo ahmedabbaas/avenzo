@@ -20,3 +20,12 @@ References: [Instagram's public web entry](https://www.instagram.com/),
 [Meta: app navigation and its India test](https://about.fb.com/news/2025/09/in-india-instagram-debuts-a-reels-first-experience-for-its-mobile-app/),
 [Meta: creative features](https://about.fb.com/news/2023/11/new-ways-to-create-content-on-instagram/),
 [Meta: DM examples](https://about.fb.com/news/2024/03/instagram-dm-updates/).
+
+## Subsequent independent builds
+
+- Reels: vertical scroll surface, previous/next and keyboard navigation; only
+  the active reel may autoplay, subject to user preferences. The composer
+  previews the selected media and can retry publishing without another upload.
+- Profile: a media grid and separate server-filtered Posts and Reels tabs.
+  Own profiles link to Saved. Existing visibility rules still govern every
+  item. Discover remains people search, not an imitation recommendation engine.

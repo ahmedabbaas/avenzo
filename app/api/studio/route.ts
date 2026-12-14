@@ -107,6 +107,7 @@ export async function GET(request: Request) {
     let posts=db.from("studio_posts").select(selectPost);
     if (post) posts=posts.eq("id",post);
     else if (view==="clips") posts=posts.eq("kind","clip");
+    else if (view==="profile") posts=posts.eq("kind",q.get("tab")==="reels"?"clip":"post");
     else if (view==="moments") posts=posts.eq("kind","moment").gt("created_at",new Date(Date.now()-86400000).toISOString());
     else posts=posts.neq("kind","moment");
     if (!post && view==="profile") {
