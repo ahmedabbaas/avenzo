@@ -274,16 +274,16 @@ export default function AccountSettingsForm({
           theme_colors: themeColors,
         })
         .eq("id", profile.id)
-        .select(
-          "id,username,display_name,bio,avatar_url,website,gender,date_of_birth,verified,created_at,theme_colors"
-        )
+        .select("id")
         .single();
 
-      if (error) throw error;
+      if (error || !data?.id) throw error || new Error("Profile could not be saved.");
+      const {data: savedProfile, error: readError} = await supabase.rpc("avenzo_own_settings_profile");
+      if (readError || !savedProfile) throw new Error("Profile saved. Refresh to see your changes.");
 
-      setProfile(data as AccountProfile);
-      setThemeColors(resolveProfileTheme((data as AccountProfile).theme_colors));
-      if ((data as AccountProfile).theme_colors?.mode === "custom") setCustomAccent((data as AccountProfile).theme_colors!.primary);
+      setProfile(savedProfile as AccountProfile);
+      setThemeColors(resolveProfileTheme((savedProfile as AccountProfile).theme_colors));
+      if ((savedProfile as AccountProfile).theme_colors?.mode === "custom") setCustomAccent((savedProfile as AccountProfile).theme_colors!.primary);
       setAvatarFile(null);
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
       setAvatarPreview("");

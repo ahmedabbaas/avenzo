@@ -12,13 +12,8 @@ export async function requireSettingsUser() {
   if (!user) redirect("/login");
   if (!user.email_confirmed_at) redirect("/login?error=verify");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "id,username,display_name,bio,avatar_url,website,gender,date_of_birth,verified,created_at,theme_colors"
-    )
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile, error } = await supabase.rpc("avenzo_own_settings_profile");
+  if (error) throw new Error("Account settings could not be loaded.", { cause: error });
 
   if (!profile) redirect("/login?error=profile");
 

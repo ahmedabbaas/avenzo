@@ -37,7 +37,8 @@ async function account() {
   const assurance = dataOf(await db.auth.mfa.getAuthenticatorAssuranceLevel());
   if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2")
     return { denied: response({error:"Complete two-factor verification."},403) } as const;
-  const viewer = dataOf<Card>(await db.from("profiles").select("id,username,display_name,avatar_url").eq("id",user.id).is("deactivated_at",null).maybeSingle());
+  // studio_cards checks active membership and avoids requesting protected profile columns.
+  const [viewer] = await cards(db, [user.id]);
   if (!viewer) return { denied: response({error:"Your active profile could not be found."},403) } as const;
   return {db, viewer} as const;
 }

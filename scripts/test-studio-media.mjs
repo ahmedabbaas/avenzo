@@ -51,12 +51,12 @@ test("publish probes the uploaded bytes before inserting a Reel", async () => {
         return {data: sign ? {signedUrl: "https://storage.test/signed-media"} : null};
       }};
     }},
+    rpc: async (name, args) => {
+      assert.equal(name, "studio_cards");
+      assert.deepEqual(args, { people: [author] });
+      return {data: [{id: author}], error: null};
+    },
     from: (table) => {
-      if (table === "profiles") {
-        const profile = {select: () => profile, eq: () => profile, is: () => profile,
-          maybeSingle: async () => ({data: {id: author}, error: null})};
-        return profile;
-      }
       assert.equal(table, "studio_posts");
       return {
         insert: (row) => {
