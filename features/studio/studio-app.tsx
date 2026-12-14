@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
+import AvenzoLoading from "../../components/avenzo-loading";
 import { isStudioView, studioUuid } from "./contract";
 import type { Person, PostKind, Snapshot, StudioView } from "./contract";
 import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
@@ -153,7 +154,7 @@ export default function StudioApp() {
           </>}
           {inboxView?<StudioInbox data={data} error={error} person={person} onChanged={onChanged}/>
            :error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
-           :!data?<div className="st-loading" role="status"><span/>Loading {title.toLowerCase()}…</div>
+           :!data?<AvenzoLoading label={`Loading ${title.toLowerCase()}`}/>
            :view==="discover"&&!post ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
            :view==="clips"&&!post ? <StudioReels items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="profile"&&!post&&data.person ? <div className="st-stack">
