@@ -34,7 +34,7 @@ export default function AuthenticatedRuntime() {
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
 
-  if (isPublic) return null;
+  if (isPublic || pathname === "/home") return null;
 
   return (
     <>

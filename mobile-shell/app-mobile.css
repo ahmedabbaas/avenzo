@@ -17806,3 +17806,10 @@ html.avenzo-android-app.avenzo-composer-open .mobile-bottom-nav{display:none;}
     scroll-behavior:auto !important;
   }
 }
+
+/* New web social shell owns its bottom bar and safe-area handling. */
+@layer avenzo-native-compat {
+  @media(max-width:680px){
+    .studio-web .st-bar{padding-top:env(safe-area-inset-top)}
+  }
+}
