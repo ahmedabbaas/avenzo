@@ -7,6 +7,8 @@ not as permission to delete data or apply production changes without review.
   profiles, feed, discover, 24-hour moments, short vertical Reels, messages,
   activity, saved items and settings. AVENZO retains its own logo and visual
   identity. Design each surface, its icons and interactions intentionally.
+- Visual direction: simple solid surfaces, clean spacing and a single brand
+  accent. Keep both themes; avoid pastel gradients, blur and decorative cards.
 - Existing accounts and data are not disposable. Check the linked deployment
   and aggregate counts before migrations. Keep account IDs and saved settings.
   Never reset, silently rename, or invent data from a prior database reset.

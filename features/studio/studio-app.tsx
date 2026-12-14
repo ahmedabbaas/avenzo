@@ -115,14 +115,19 @@ export default function StudioApp() {
           </nav>
           <button className="st-button st-primary st-compose" onClick={()=>setComposer(startKind)} disabled={!viewer}><Plus size={18}/> {startKind==="clip"?"New clip":startKind==="moment"?"New moment":"New post"}</button>
           <div className="st-account"><Link href={studioLink("profile")}><Avatar person={viewer} compact/><span><b>{viewer?.display_name||viewer?.username||"Account"}</b>{viewer&&<small>@{viewer.username}</small>}</span></Link><button className="st-icon" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div>
+          <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
         <main className="st-main" aria-label={title}>
-          <div className={"st-heading"+(view==="home"&&!post?" st-heading-home":"")}>
-            <div><div className="st-eyebrow"><span/> {post?"CONVERSATION":view==="home"?"YOUR FEED":"AVENZO SOCIAL"}</div><h1>{title}</h1><p>{post?"A post shared on AVENZO.":descriptions[view]}</p></div>
-            {post?<Link className="st-button st-subtle" href="/home"><ArrowLeft size={15}/> Feed</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>New</span></button>:null}
+          <div className="st-heading">
+            <div><h1>{title}</h1>{(view!=="home"||post)&&<p>{post?"A post shared on AVENZO.":descriptions[view]}</p>}</div>
+            {post?<Link className="st-button st-subtle" href="/home"><ArrowLeft size={15}/> Feed</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
           </div>
           {notice&&<p className="st-notice" role="alert">{notice}</p>}
           {view==="home"&&!post&&<>
+            <nav className="st-feed-nav" aria-label="Feed type">
+              <Link href="/home" aria-current={feed==="discover"?"page":undefined}>For you</Link>
+              <Link href="/home?feed=following" aria-current={feed==="following"?"page":undefined}>Following</Link>
+            </nav>
             {data&&viewer&&<section className="st-create-rail" aria-label="Quick create">
               <Avatar person={viewer}/>
               <button type="button" className="st-create-trigger" onClick={()=>setComposer("post")}>Share something…</button>
@@ -130,10 +135,7 @@ export default function StudioApp() {
               <button type="button" className="st-icon st-create-type" onClick={()=>setComposer("clip")} title="New clip" aria-label="New clip"><Clapperboard size={18}/></button>
             </section>}
             {data?.moments?.length ? <section className="st-moment-shelf" aria-label="Recent moments"><header><h2>Moments</h2><Link href={studioLink("moments")}>View all <ArrowRight size={14}/></Link></header><div className="st-moments">{data.moments.map(m=><Link className="st-moment" key={m.id} href={"/home?post="+m.id}><Avatar person={m.author}/><span>{m.author?.display_name||m.author?.username||"Moment"}</span></Link>)}</div></section>:null}
-            <nav className="st-feed-nav" aria-label="Feed type">
-              <Link href="/home" aria-current={feed==="discover"?"page":undefined}>For you</Link>
-              <Link href="/home?feed=following" aria-current={feed==="following"?"page":undefined}>Following</Link>
-            </nav>
+
           </>}
           {error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
            :!data?<div className="st-loading" role="status"><span/>Loading {title.toLowerCase()}…</div>
@@ -156,13 +158,8 @@ export default function StudioApp() {
                {data.nextBefore&&!post&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
              </div>}
         </main>
-        <aside className="st-right" aria-label="Quick access">
-          {viewer&&<section className="st-sidecard st-identity"><div className="st-identity-cover" aria-hidden="true"/><div className="st-identity-body"><Avatar person={viewer}/><h2>{viewer.display_name||viewer.username}</h2><p>@{viewer.username}</p><Link href={studioLink("profile")}>View profile <ArrowRight size={15}/></Link></div></section>}
-          <section className="st-shortcuts"><span>QUICK ACCESS</span><Link href={studioLink("moments")}><Sparkles size={16}/> Moments</Link><Link href={studioLink("saved")}><Bookmark size={16}/> Saved posts</Link><Link href="/settings"><Settings2 size={16}/> Settings</Link></section>
-          <div className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></div>
-        </aside>
       </div>
-      <nav className="st-mobile-nav" aria-label="Mobile navigation">{nav.filter(n=>["home","discover","clips","messages","profile"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={20}/><span>{label}</span></Link>)}</nav>
+      <nav className="st-mobile-nav" aria-label="Mobile navigation">{nav.filter(n=>["home","discover","clips","messages","profile"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
 
       {composer&&viewer&&<Composer viewer={viewer} startingKind={composer} onClose={()=>setComposer(null)} onSent={()=>{if(view==="home"&&composer==="clip")router.push(studioLink("clips"));else if(view==="home"&&composer==="moment")router.push(studioLink("moments"));else refresh();setComposer(null);}}/>}
     </div>

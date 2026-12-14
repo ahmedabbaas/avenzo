@@ -58,3 +58,30 @@
 .avenzo-next .studio-access .password-control{background:var(--ac-card)!important;border:1px solid var(--ac-line)!important;border-radius:10px!important;color:var(--ac-ink)!important;min-height:54px;box-shadow:none!important}
 .avenzo-next .studio-access .password-control input{color:var(--ac-ink)!important}
 .avenzo-next .studio-access .studio-access-form input::placeholder{color:var(--ac-muted)!important;opacity:1}
+
+/* Solid AVENZO entrance: no mesh, blur or decorative photo behind the sign-in. */
+.studio-access{
+  --ac-bg:#f4f4f2;--ac-card:#fff;--ac-line:#d9dad5;--ac-ink:#181916;--ac-muted:#585d52;
+  --ac-soft:#ededeb;--ac-button:#d0f749;--ac-button-ink:#1b2505;
+  padding:0;gap:0;grid-template-columns:1fr 1fr
+}
+[data-theme="dark"] .studio-access{
+  --ac-bg:#121311;--ac-card:#1b1c19;--ac-line:#34372f;--ac-ink:#f5f5f1;--ac-muted:#b6b9ad;
+  --ac-soft:#262823;--ac-button:#d0f749;--ac-button-ink:#1b2505;
+}
+.studio-access-visual{background:#20231d;border-radius:0;padding:33px clamp(24px,6vw,86px);min-height:100svh}
+.studio-access-visual::before{content:none}
+.studio-access-dot,.studio-access-editorial em{color:#d0f749}
+.studio-access-kicker span{background:#d0f749;box-shadow:none}
+.studio-access-editorial>p{max-width:10ch;font-size:clamp(53px,7vw,103px);font-weight:750;letter-spacing:-.075em}
+.studio-access-side{padding:14px clamp(20px,4vw,64px) 0}
+.studio-access-top .premium-theme-switch{background:var(--ac-bg)}
+.studio-access-form-wrap{width:min(100%,390px)}
+.studio-access-submit{border-radius:11px}
+.studio-access-submit:not(:disabled):hover{filter:brightness(.95)}
+@media(max-width:820px){
+  .studio-access{grid-template-columns:1fr}
+  .studio-access-visual{display:none}
+  .studio-access-side{padding-inline:20px}
+  .studio-access-form-wrap{padding-inline:0}
+}
