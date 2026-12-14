@@ -3,20 +3,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Home, ImagePlus, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import { isStudioView, studioUuid } from "./contract";
 import type { Person, PostKind, Snapshot, StudioView } from "./contract";
 import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
 import StudioInbox from "./studio-inbox";
+import StudioMomentTray from "./studio-moment-tray";
 
 const nav = [
   {id:"home",label:"Home",icon:Home},{id:"discover",label:"Discover",icon:Compass},
-  {id:"moments",label:"Moments",icon:Sparkles},{id:"clips",label:"Clips",icon:Clapperboard},
+  {id:"moments",label:"Moments",icon:Sparkles},{id:"clips",label:"Reels",icon:Clapperboard},
   {id:"messages",label:"Messages",icon:MessageCircle},{id:"activity",label:"Activity",icon:Bell},
   {id:"saved",label:"Saved",icon:Bookmark},{id:"profile",label:"Profile",icon:CircleUserRound},
 ] as const;
+const mobileOrder = ["home","clips","messages","discover","profile"] as const;
+const mobileNav = mobileOrder.map(id=>nav.find(item=>item.id===id)!);
 const descriptions: Record<StudioView,string> = {
   home:"Catch up with your people.", discover:"Find people and make this space yours.",
   moments:"Little updates that disappear from the tray after 24 hours.",
@@ -38,6 +41,7 @@ export default function StudioApp() {
   const rawPost=params.get("post"); const post=studioUuid(rawPost)?rawPost:undefined;
   const search=params.get("q")??""; const feed=params.get("feed")==="following"?"following":"discover";
   const inboxView=view==="messages"&&!post;
+  const homeFeed=view==="home"&&!post;
   const req=new URLSearchParams({view});
   if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
@@ -60,7 +64,7 @@ export default function StudioApp() {
   const data=loaded.key===key?loaded.value:undefined;
   const error=loaded.key===key?loaded.error:undefined;
   const viewer=data?.viewer??loaded.value?.viewer;
-  const title=post?"Post":nav.find(x=>x.id===view)?.label??"Home";
+  const title=post?(data?.posts?.[0]?.kind==="moment"?"Moment":"Post"):nav.find(x=>x.id===view)?.label??"Home";
   const startKind = view==="clips"?"clip":view==="moments"?"moment":"post";
   const onChanged=useCallback(()=>{ refresh(); },[refresh]);
 
@@ -119,25 +123,18 @@ export default function StudioApp() {
           <div className="st-account"><Link href={studioLink("profile")}><Avatar person={viewer} compact/><span><b>{viewer?.display_name||viewer?.username||"Account"}</b>{viewer&&<small>@{viewer.username}</small>}</span></Link><button className="st-icon" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div>
           <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
-        <main className="st-main" aria-label={title}>
+        <main className={"st-main"+(homeFeed?" st-main-feed":"")} aria-label={title}>
           {!inboxView&&<div className="st-heading">
             <div><h1>{title}</h1>{(view!=="home"||post)&&<p>{post?"A post shared on AVENZO.":descriptions[view]}</p>}</div>
             {post?<Link className="st-button st-subtle" href="/home"><ArrowLeft size={15}/> Feed</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
           </div>}
           {notice&&<p className="st-notice" role="alert">{notice}</p>}
           {view==="home"&&!post&&<>
+            {data&&viewer&&<StudioMomentTray viewer={viewer} moments={data.moments??[]} onCreate={()=>setComposer("moment")}/>}
             <nav className="st-feed-nav" aria-label="Feed type">
               <Link href="/home" aria-current={feed==="discover"?"page":undefined}>For you</Link>
               <Link href="/home?feed=following" aria-current={feed==="following"?"page":undefined}>Following</Link>
             </nav>
-            {data&&viewer&&<section className="st-create-rail" aria-label="Quick create">
-              <Avatar person={viewer}/>
-              <button type="button" className="st-create-trigger" onClick={()=>setComposer("post")}>Share something…</button>
-              <button type="button" className="st-icon st-create-type" onClick={()=>setComposer("moment")} title="New moment" aria-label="New moment"><ImagePlus size={18}/></button>
-              <button type="button" className="st-icon st-create-type" onClick={()=>setComposer("clip")} title="New clip" aria-label="New clip"><Clapperboard size={18}/></button>
-            </section>}
-            {data?.moments?.length ? <section className="st-moment-shelf" aria-label="Recent moments"><header><h2>Moments</h2><Link href={studioLink("moments")}>View all <ArrowRight size={14}/></Link></header><div className="st-moments">{data.moments.map(m=><Link className="st-moment" key={m.id} href={"/home?post="+m.id}><Avatar person={m.author}/><span>{m.author?.display_name||m.author?.username||"Moment"}</span></Link>)}</div></section>:null}
-
           </>}
           {inboxView?<StudioInbox data={data} error={error} person={person} onChanged={onChanged}/>
            :error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
@@ -161,7 +158,7 @@ export default function StudioApp() {
              </div>}
         </main>
       </div>
-      <nav className="st-mobile-nav" aria-label="Mobile navigation">{nav.filter(n=>["home","discover","clips","messages","profile"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
+      <nav className="st-mobile-nav" aria-label="Mobile navigation">{mobileNav.map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
 
       {composer&&viewer&&<Composer viewer={viewer} startingKind={composer} onClose={()=>setComposer(null)} onSent={()=>{if(view==="home"&&composer==="clip")router.push(studioLink("clips"));else if(view==="home"&&composer==="moment")router.push(studioLink("moments"));else refresh();setComposer(null);}}/>}
     </div>

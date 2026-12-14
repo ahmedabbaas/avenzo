@@ -272,3 +272,34 @@
   .st-mobile-nav a[aria-current]{background:transparent}
   .st-post{padding:13px}
 }
+
+/* Feed reference pass: prioritize moments and media over composer chrome. */
+.st-main-feed{width:min(100%,604px);margin-inline:auto}
+.st-main-feed .st-heading h1{font-size:clamp(30px,3.7vw,43px)}
+.st-moment-tray{border-bottom:1px solid var(--st-line);padding:5px 0 10px}
+.st-moment-tray header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st-moment-tray h2{font-size:15px;margin:0;letter-spacing:-.025em}
+.st-moment-tray header a{display:flex;align-items:center;gap:6px;color:var(--st-muted);font-size:12px;font-weight:720}
+.st-moment-tray ul{list-style:none;display:flex;gap:13px;margin:0;padding:11px 3px 5px;overflow-x:auto;overscroll-behavior-inline:contain}
+.st-moment-tray li{flex:0 0 65px;min-width:0}
+.st-tray-item{display:grid;justify-items:center;gap:7px;width:100%;border:0;background:none;color:var(--st-muted);padding:0;font:inherit;font-size:11px;font-weight:650;cursor:pointer;text-align:center}
+.st-tray-item>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-tray-ring{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;border:2px solid var(--st-accent)}
+.st-tray-ring>.st-avatar{width:50px;height:50px;border:0;font-size:19px}
+.st-tray-own .st-tray-ring{border-color:var(--st-line)}
+.st-tray-plus{position:absolute;bottom:-1px;right:-2px;display:grid;place-items:center;width:21px;height:21px;border:2px solid var(--st-bg);border-radius:50%;background:var(--st-primary);color:var(--st-primary-ink)}
+.st-moment-tray p{margin:5px 0 0;color:var(--st-muted);font-size:12px}
+.st-main-feed .st-feed-nav{margin-top:-5px}
+.st-main-feed .st-post-head{padding-bottom:10px}
+.st-main-feed .st-post-media{margin:0;border-radius:10px}
+.st-main-feed .st-post-actions{margin-top:8px;padding-top:0;border-top:0}
+.st-main-feed .st-post-copy{margin:7px 2px 0}
+.st-main-feed .st-post:has(.st-post-media) .st-post-actions button:first-child{margin-left:-2px}
+@media(max-width:680px){
+  .st-main-feed .st-heading h1{font-size:30px}
+  .st-moment-tray{padding-top:1px}
+  .st-moment-tray ul{gap:8px}
+  .st-moment-tray li{flex-basis:60px}
+  .st-tray-ring{width:55px;height:55px}
+  .st-tray-ring>.st-avatar{width:45px;height:45px}
+}

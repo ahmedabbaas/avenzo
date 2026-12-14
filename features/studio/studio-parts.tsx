@@ -95,20 +95,20 @@ export function FeedCard({post,own,clipView=false,onChanged}:{post:Post;own:bool
   return <article className={"st-post"+(clipView?" st-clip-card":"")}>
     <header className="st-post-head">
       <Link href={"/home?view=profile&person="+post.author_id}><Avatar person={post.author}/><span><strong>{display(post.author)}</strong><small suppressHydrationWarning>{post.author?"@"+post.author.username+" · ":""}{relativeTime(post.created_at)}</small></span></Link>
-      {post.kind!=="post"&&<span className="st-chip">{post.kind==="clip"?"Clip":"Moment"}</span>}
+      {post.kind!=="post"&&<span className="st-chip">{post.kind==="clip"?"Reel":"Moment"}</span>}
       {own&&<button type="button" className="st-icon st-remove" disabled={busy} aria-label="Delete post" onClick={()=>{if(window.confirm("Delete this post?"))void run("deletePost");}}><Trash2 size={16}/></button>}
     </header>
-    {post.body&&<p className="st-post-copy">{post.body}</p>}
     {media&&(post.media_type==="video"?
       <StudioVideo src={media} active={clipView}/>:
       // eslint-disable-next-line @next/next/no-img-element -- signed private URLs must not be cached by the Next image service.
-      <img className="st-post-media" src={media} alt="Image attached to this post" loading="lazy" decoding="async"/>)}
+      <img className="st-post-media" onDoubleClick={()=>{if(!post.liked)void run("like",{enabled:true});}} src={media} alt="Image attached to this post" loading="lazy" decoding="async"/>)}
     <footer className="st-post-actions">
       <button aria-label={post.liked?"Unlike":"Like"} aria-pressed={post.liked} className="st-icon st-likes" disabled={busy} onClick={()=>run("like",{enabled:!post.liked})}><Heart size={19}/><span>{post.likeCount}</span></button>
       <button className="st-icon" aria-expanded={open} aria-label="Comments" onClick={()=>{setOpen(!open); if(!open)void commentsNow();}}><MessageCircle size={18}/><span>{post.commentCount}</span></button>
       <button type="button" className="st-icon" aria-label="Copy post link" title={copied?"Copied":"Copy link"} onClick={copyLink}><Link2 size={18}/><span className="st-action-label" role="status">{copied?"Copied":""}</span></button>
       <button className="st-icon st-save" aria-label={post.saved?"Remove from saved":"Save post"} aria-pressed={post.saved} disabled={busy} onClick={()=>run("save",{enabled:!post.saved})}><Bookmark size={18}/></button>
     </footer>
+    {post.body&&<p className="st-post-copy">{post.body}</p>}
     {warning&&<p className="st-notice" role="alert">{warning}</p>}
     {open&&<section className="st-comments" aria-label="Comments">
       {comments===null?<p role="status">Loading comments…</p>:comments.length===0?<p>No comments yet.</p>:comments.map(c=><div key={c.id}><Avatar person={c.author} compact/><span><strong>{display(c.author)}</strong><p>{c.body}</p></span></div>)}
