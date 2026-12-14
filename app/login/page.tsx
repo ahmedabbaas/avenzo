@@ -2,7 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import PasswordField from "../_components/password-field";
-import BrandLogo from "../../components/brand-logo";
+import Image from "next/image";
+import { ArrowUpRight, Globe2, ShieldCheck } from "lucide-react";
+import "./studio-access.css";
 import TurnstileWidget, {
   readTurnstileToken,
   resetTurnstile,
@@ -166,25 +168,33 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="ig-login-page">
-      <div className="ig-login-theme"><ThemeSwitch /></div>
-      <div className="apple-login-glow" aria-hidden="true" />
-
-      <section className="ig-login-card" aria-labelledby="ig-login-title">
-        <div className="ig-login-brand">
-          <BrandLogo size={42} priority className="apple-brand-image" />
-          <span>avenzo</span>
+    <main className="studio-access">
+      <section className="studio-access-visual" aria-label="About AVENZO">
+        <div className="studio-access-brand">
+          <Image src="/avenzo-logo-premium.png" alt="" width={48} height={48} priority />
+          <span>AVENZO<span className="studio-access-dot">.</span></span>
         </div>
-
-        <div className="ig-login-heading">
-          
-          <h1 id="ig-login-title">{mfaRequired ? "One last step." : "Welcome back"}</h1>
-          <p>{mfaRequired ? "Enter your authenticator code to continue." : "Sign in to continue to your world."}</p>
+        <div className="studio-access-editorial">
+          <div className="studio-access-kicker"><span /> THE SOCIAL SPACE</div>
+          <p>Good company.<br /><em>On your terms.</em></p>
+          <div className="studio-access-caption">A place for your people, the everyday moments and everything worth sharing.</div>
         </div>
-
-        <form className="ig-login-form" onSubmit={mfaRequired ? verifyMfa : submit}>
+        <div className="studio-access-visual-footer"><span>AVENZO / WEB</span><Globe2 size={18} aria-hidden="true" /></div>
+      </section>
+      <section className="studio-access-side" aria-labelledby="studio-access-title">
+        <header className="studio-access-top">
+          <div className="studio-access-mobile-brand"><Image src="/avenzo-logo-premium.png" alt="" width={46} height={46} priority /><span>AVENZO.</span></div>
+          <ThemeSwitch />
+        </header>
+        <div className="studio-access-form-wrap">
+          <div className="studio-access-micro"><ShieldCheck size={16} aria-hidden="true" /> {mfaRequired ? "TWO-STEP VERIFICATION" : "YOUR ACCOUNT"}</div>
+          <div className="studio-access-heading">
+            <h1 id="studio-access-title">{mfaRequired ? "One last step." : "Welcome back."}</h1>
+            <p>{mfaRequired ? "Enter the six-digit code from your authenticator app." : "Sign in to catch up with your people."}</p>
+          </div>
+        <form className="studio-access-form" onSubmit={mfaRequired ? verifyMfa : submit}>
           {mfaRequired ? (
-            <label className="ig-field" htmlFor="mfa-code">
+            <label className="studio-access-field" htmlFor="mfa-code">
               <span>AUTHENTICATOR CODE</span>
               <input
                 id="mfa-code"
@@ -199,8 +209,8 @@ export default function LoginPage() {
             </label>
           ) : (
             <>
-              <label className="ig-field" htmlFor="identifier">
-                <span>EMAIL OR USERNAME</span>
+              <label className="studio-access-field" htmlFor="identifier">
+                <span>Email or username</span>
                 <input
                   id="identifier"
                   value={identifier}
@@ -221,7 +231,7 @@ export default function LoginPage() {
 
               <PasswordField
                 id="password"
-                label="PASSWORD"
+                label="Password"
                 value={password}
                 onChange={(value) => {
                   setPassword(value);
@@ -233,14 +243,14 @@ export default function LoginPage() {
                 error={passwordError}
               />
 
-              <div className="ig-login-options">
-                <label className="ig-remember">
+              <div className="studio-access-options">
+                <label className="studio-access-remember">
                   <input
                     type="checkbox"
                     checked={rememberSession}
                     onChange={(event) => setRememberSession(event.target.checked)}
                   />
-                  <span className="ig-checkmark" />
+
                   Remember me
                 </label>
                 <Link href="/forgot-password">Forgot password?</Link>
@@ -249,20 +259,20 @@ export default function LoginPage() {
             </>
           )}
 
-          {status && <div className="auth-message ig-login-message" role="status">{status}</div>}
+          {status && <div className="studio-access-status" role="status">{status}</div>}
 
           <button
-            className="ig-login-submit"
+            className="studio-access-submit"
             disabled={busy || (mfaRequired ? mfaCode.length !== 6 : !identifier.trim() || !password)}
           >
-            <span>{busy ? "Please wait..." : mfaRequired ? "Verify & Continue" : "Log in"}</span>
-            <span className="ig-submit-arrow" aria-hidden="true">↗</span>
+            <span>{busy ? "Please wait…" : mfaRequired ? "Verify & Continue" : "Log in"}</span>
+            <ArrowUpRight size={19} aria-hidden="true" />
           </button>
 
           {mfaRequired && (
             <button
               type="button"
-              className="ig-back-button"
+              className="studio-access-back"
               onClick={async () => {
                 await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
                 setMfaRequired(false);
@@ -276,9 +286,13 @@ export default function LoginPage() {
         </form>
 
         {!mfaRequired && (
-          <p className="ig-signup-prompt">New to Avenzo? <Link href="/signup">Create an account</Link></p>
+          <p className="studio-access-signup">New to Avenzo? <Link href="/signup">Create an account</Link></p>
         )}
-        {mfaRequired && <p className="ig-signup-prompt">Your account is protected with two-factor verification.</p>}
+        {mfaRequired && <p className="studio-access-signup">Your account is protected with two-factor verification.</p>}
+        </div>
+        <footer className="studio-access-footer">
+          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><span>AVENZO</span>
+        </footer>
       </section>
     </main>
   );
