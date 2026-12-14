@@ -12,9 +12,7 @@ import {
   isValidDisplayName,
   isValidEmail,
   isValidPassword,
-  isValidUsername,
   normalizeEmail,
-  normalizeUsername,
 } from "../../auth/validation";
 import AvatarImage from "../../social/components/avatar-image";
 import { avatarFor } from "../../social/lib/profile";
@@ -35,8 +33,6 @@ type AccountProfile = {
   created_at: string;
   theme_colors: ThemeColors | null;
 };
-
-type UsernameState = "idle" | "checking" | "available" | "taken" | "invalid" | "error";
 
 function Section({
   id,
@@ -107,15 +103,13 @@ export default function AccountSettingsForm({
   const legacyThemeAttempted = useRef(false);
   const [privacy, setPrivacy] = useState(initialPrivacy);
   const [name, setName] = useState(initialProfile.display_name);
-  const [username, setUsername] = useState(initialProfile.username);
-  const [savedUsername, setSavedUsername] = useState(initialProfile.username);
+  const username = profile.username;
   const [bio, setBio] = useState(initialProfile.bio || "");
   const [website, setWebsite] = useState(initialProfile.website || "");
   const [gender, setGender] = useState(initialProfile.gender || "");
   const [dob, setDob] = useState(initialProfile.date_of_birth || "");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState("");
-  const [usernameState, setUsernameState] = useState<UsernameState>("idle");
   const [profileStatus, setProfileStatus] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
 
@@ -139,42 +133,6 @@ export default function AccountSettingsForm({
   const [deleteValue, setDeleteValue] = useState("");
   const [dangerStatus, setDangerStatus] = useState("");
   const [dangerBusy, setDangerBusy] = useState(false);
-
-  useEffect(() => {
-    if (
-      username === savedUsername ||
-      !isValidUsername(username)
-    ) {
-      return;
-    }
-
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(
-          "/api/auth/username?username=" + encodeURIComponent(username),
-          { cache: "no-store" }
-        );
-        const result = await response.json();
-
-        if (!active) return;
-
-        if (!response.ok) {
-          setUsernameState("error");
-          return;
-        }
-
-        setUsernameState(result.available ? "available" : "taken");
-      } catch {
-        if (active) setUsernameState("error");
-      }
-    }, 350);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [username, savedUsername]);
 
   useEffect(() => {
     let active = true;
@@ -265,21 +223,6 @@ export default function AccountSettingsForm({
       return;
     }
 
-    if (username !== savedUsername) {
-      if (!isValidUsername(username)) {
-        setProfileStatus("Username must be 3–30 characters using letters, numbers, underscores or periods.");
-        return;
-      }
-      if (usernameState !== "available") {
-        setProfileStatus(
-          usernameState === "taken"
-            ? "This username is already taken. Please choose another one."
-            : "Wait for username availability to finish checking."
-        );
-        return;
-      }
-    }
-
     if (cleanWebsite && cleanWebsite.length > 2048) {
       setProfileStatus("Website URL is too long.");
       return;
@@ -319,23 +262,6 @@ export default function AccountSettingsForm({
           : { ...autoPalette, mode: "auto", auto: autoPalette };
       }
 
-      if (username !== savedUsername) {
-        const { error: usernameError } = await supabase.rpc("change_username", {
-          candidate: username,
-        });
-
-        if (usernameError) {
-          if (
-            usernameError.message.includes("USERNAME_TAKEN") ||
-            usernameError.code === "23505"
-          ) {
-            setUsernameState("taken");
-            throw new Error("This username is already taken. Please choose another one.");
-          }
-          throw usernameError;
-        }
-      }
-
       const { data, error } = await supabase
         .from("profiles")
         .update({
@@ -358,9 +284,6 @@ export default function AccountSettingsForm({
       setProfile(data as AccountProfile);
       setThemeColors(resolveProfileTheme((data as AccountProfile).theme_colors));
       if ((data as AccountProfile).theme_colors?.mode === "custom") setCustomAccent((data as AccountProfile).theme_colors!.primary);
-      setUsername(data.username);
-      setSavedUsername(data.username);
-      setUsernameState("idle");
       setAvatarFile(null);
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
       setAvatarPreview("");
@@ -555,21 +478,6 @@ export default function AccountSettingsForm({
     router.refresh();
   }
 
-  const usernameMessage =
-    username === savedUsername
-      ? "Your current username."
-      : usernameState === "checking"
-        ? "Checking availability…"
-        : usernameState === "available"
-          ? "Username is available."
-          : usernameState === "taken"
-            ? "This username is already taken. Please choose another one."
-            : usernameState === "invalid"
-              ? "Use 3–30 lowercase letters, numbers, underscores or periods."
-              : usernameState === "error"
-                ? "Unable to check username right now."
-                : "";
-
   return (
     <div className="settings-sections">
       <Section
@@ -614,26 +522,10 @@ export default function AccountSettingsForm({
             <span>{t("Username")}</span>
             <div className="username-input-wrap">
               <span>@</span>
-              <input
-                value={username}
-                maxLength={30}
-                autoCapitalize="none"
-                spellCheck={false}
-                onChange={(event) => {
-                  const next = normalizeUsername(event.target.value);
-                  setUsername(next);
-                  setUsernameState(
-                    next === savedUsername
-                      ? "idle"
-                      : isValidUsername(next)
-                        ? "checking"
-                        : "invalid"
-                  );
-                }}
-              />
+              <input value={username} readOnly aria-describedby="permanent-username-note" />
             </div>
-            <small className={"username-check-state " + usernameState}>
-              {usernameMessage}
+            <small id="permanent-username-note" className="username-check-state">
+              Your @username is permanent. You can still change your full name.
             </small>
           </label>
         </div>

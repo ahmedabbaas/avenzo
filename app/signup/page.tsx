@@ -321,6 +321,7 @@ export default function SignupPage() {
               <span>@</span>
               <input
                 id="signup-username"
+                aria-describedby="signup-username-status signup-username-permanent"
                 value={username}
                 onChange={(event) => changeUsername(event.target.value)}
                 placeholder="username"
@@ -331,10 +332,11 @@ export default function SignupPage() {
               />
             </div>
 
-            <div className={"username-state " + usernameState}>
+            <div id="signup-username-status" className={"username-state " + usernameState} aria-live="polite">
               <i aria-hidden="true" />
               <span>{usernameHint}</span>
             </div>
+            <small id="signup-username-permanent">Choose carefully. You can’t change your @username after signup.</small>
           </div>
 
           <label className="auth-label" htmlFor="signup-email">
