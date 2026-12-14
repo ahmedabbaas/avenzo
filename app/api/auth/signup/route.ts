@@ -26,6 +26,16 @@ function json(body: unknown, status = 200) {
   });
 }
 
+function usernameTaken() {
+  return json(
+    {
+      error: "This username is already taken. Please choose another one.",
+      field: "username",
+    },
+    409
+  );
+}
+
 function extensionFor(file: File) {
   const byName = file.name
     .split(".")
@@ -144,16 +154,7 @@ export async function POST(request: Request) {
 
     if (availabilityError) throw availabilityError;
 
-    if (!available) {
-      return json(
-        {
-          error:
-            "This username is already taken. Please choose another one.",
-          field: "username",
-        },
-        409
-      );
-    }
+    if (!available) return usernameTaken();
 
     const origin = new URL(request.url).origin;
 
@@ -172,21 +173,11 @@ export async function POST(request: Request) {
     if (error) {
       const message = error.message.toLowerCase();
 
-      if (
-        error.message.includes("USERNAME_TAKEN") ||
-        message.includes("duplicate")
-      ) {
-        return json(
-          {
-            error:
-              "This username is already taken. Please choose another one.",
-            field: "username",
-          },
-          409
-        );
-      }
+      if (error.message.includes("USERNAME_TAKEN")) return usernameTaken();
 
       if (
+        error.code === "user_already_exists" ||
+        error.code === "email_exists" ||
         message.includes("already registered") ||
         message.includes("already exists")
       ) {
@@ -194,6 +185,19 @@ export async function POST(request: Request) {
           { error: "An account with this email already exists.", field: "email" },
           409
         );
+      }
+
+      // The auth trigger is authoritative. If two signups race, Supabase
+      // Auth may conceal the losing transaction's uniqueness error.
+      if (
+        error.code === "unexpected_failure" ||
+        (error.status ?? 0) >= 500 ||
+        message.includes("duplicate")
+      ) {
+        const latest = await supabase.rpc("is_username_available", {
+          candidate: username,
+        });
+        if (!latest.error && latest.data === false) return usernameTaken();
       }
 
       return json({ error: "Unable to create account.", field: "form" }, 400);
