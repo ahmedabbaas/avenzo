@@ -107,10 +107,10 @@ export default function SignupPage() {
         {fields.email&&<p id="signup-email-error" className="studio-access-error" role="alert">{fields.email}</p>}
         <label className="studio-access-field" htmlFor="signup-full-name"><span>Full name</span><input id="signup-full-name" autoComplete="name" value={fullName} onChange={e=>{setFullName(e.target.value);clearField("fullName");}} maxLength={DISPLAY_NAME_MAX_LENGTH} required aria-invalid={Boolean(fields.fullName)} aria-describedby={fields.fullName?"signup-name-error":undefined}/></label>
         {fields.fullName&&<p id="signup-name-error" className="studio-access-error" role="alert">{fields.fullName}</p>}
-        <label className="studio-access-field" htmlFor="signup-username">
-          <span>Username</span>
+        <div className="studio-access-field">
+          <label className="auth-label" htmlFor="signup-username">Username</label>
           <div className="studio-access-username"><span aria-hidden="true">@</span><input id="signup-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} value={username} onChange={e=>{const next=normalizeUsername(e.target.value);if(next!==username){setUsername(next);setCheck(null);clearField("username");}}} required aria-invalid={Boolean(fields.username)||usernameCheck?.state==="taken"} aria-describedby="signup-username-note signup-username-status"/></div>
-        </label>
+        </div>
         <div className="studio-access-field-note">
           <small id="signup-username-note">Your @username can’t be changed after signup.</small>
           <div id="signup-username-status" aria-live="polite" data-state={fields.username?"taken":usernameCheck?.state}>{usernameMessage}</div>

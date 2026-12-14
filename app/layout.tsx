@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "./avenzo-ad-theme.css";
 import "./avenzo-design-system.css";
@@ -17,12 +16,6 @@ import AuthenticatedRuntime from "../components/authenticated-runtime";
 import BrandConfigBootstrap from "../components/brand-config-bootstrap";
 import { ToastProvider } from "../components/ui/avenzo-primitives";
 import { createClient } from "../lib/supabase/server";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-avenzo-ui",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const fallbackName = "AVENZO";
@@ -84,7 +77,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={jakarta.variable + " avenzo-next avz-ambient"}>
+      <body className="avenzo-next avz-ambient">
         <PreferencesBootstrap />
         <BrandConfigBootstrap />
         <AuthenticatedRuntime />

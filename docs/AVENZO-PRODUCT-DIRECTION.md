@@ -23,6 +23,9 @@ not as permission to delete data or apply production changes without review.
   and keyboard accessibility.
 - No global slow-connection banner. A genuine offline notice may remain;
   reduced-data behavior should not interrupt use with a banner.
+- Desktop web first; no native mobile build unless requested. Keep existing
+  mobile-web layouts usable. Aim for smooth high-refresh scrolling without
+  assuming a fixed FPS across devices, browsers or video sources.
 - Keep each update in its own commit, branch and build. Test desktop and
   mobile. Keep preview and production separate, and verify the target
   database before any account tests, writes or promotion.

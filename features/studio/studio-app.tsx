@@ -120,11 +120,14 @@ export default function StudioApp() {
       <nav className="st-mobile-quick" aria-label="More views">{nav.filter(n=>["moments","activity","saved"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={15}/><span>{label}</span></Link>)}</nav>
       <div className="st-layout">
         <aside className="st-left">
+          <Link className="st-rail-brand" href="/home" aria-label="AVENZO Home">
+            <Image src="/avenzo-logo-premium.png" width={33} height={33} alt="" priority/><b>AVENZO<span>.</span></b>
+          </Link>
           <nav aria-label="Main navigation" className="st-nav">
             <small>AVENZO</small>
-            {nav.map(({id,label,icon:Icon})=><Link aria-current={view===id&&!post?"page":undefined} key={id} href={studioLink(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}
+            {nav.map(({id,label,icon:Icon})=><Link aria-label={label} title={label} aria-current={view===id&&!post?"page":undefined} key={id} href={studioLink(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}
           </nav>
-          <button className="st-button st-primary st-compose" onClick={()=>setComposer(startKind)} disabled={!viewer}><Plus size={18}/> {startKind==="clip"?"New reel":startKind==="moment"?"New moment":"New post"}</button>
+          <button className="st-button st-primary st-compose" aria-label={startKind==="clip"?"New reel":startKind==="moment"?"New moment":"New post"} onClick={()=>setComposer(startKind)} disabled={!viewer}><Plus size={18} aria-hidden="true"/><span>{startKind==="clip"?"New reel":startKind==="moment"?"New moment":"New post"}</span></button>
           <div className="st-account"><Link href={studioLink("profile")}><Avatar person={viewer} compact/><span><b>{viewer?.display_name||viewer?.username||"Account"}</b>{viewer&&<small>@{viewer.username}</small>}</span></Link><button className="st-icon" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div>
           <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
