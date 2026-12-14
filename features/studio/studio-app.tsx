@@ -115,7 +115,11 @@ export default function StudioApp() {
         <form className="st-search" action={searchPeople} role="search" key={search}>
           <Search size={17} aria-hidden="true"/><input name="q" aria-label="Find people" placeholder="Search people" defaultValue={search} maxLength={64}/>
         </form>
-        <div className="st-top-actions"><ThemeSwitch/><Link className="st-icon" aria-label="Settings" href="/settings"><Settings2 size={19}/></Link><Link href={studioLink("profile")} aria-label="Your profile"><Avatar person={viewer} compact/></Link></div>
+        <div className="st-top-actions">
+          <Link className="st-icon st-board-action" aria-label="Activity" href={studioLink("activity")}><Bell size={19} aria-hidden="true"/></Link>
+          <Link className="st-icon st-board-action" aria-label="Messages" href={studioLink("messages")}><MessageCircle size={19} aria-hidden="true"/></Link>
+          <button type="button" className="st-button st-primary st-board-create" disabled={!viewer} onClick={()=>setComposer("post")}><Plus size={17} aria-hidden="true"/> Create post</button>
+          <ThemeSwitch/><Link className="st-icon" aria-label="Settings" href="/settings"><Settings2 size={19}/></Link><Link href={studioLink("profile")} aria-label="Your profile"><Avatar person={viewer} compact/></Link></div>
       </header>
       <nav className="st-mobile-quick" aria-label="More views">{nav.filter(n=>["moments","activity","saved"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={15}/><span>{label}</span></Link>)}</nav>
       <div className="st-layout">
@@ -123,6 +127,9 @@ export default function StudioApp() {
           <Link className="st-rail-brand" href="/home" aria-label="AVENZO Home">
             <Image src="/avenzo-logo-premium.png" width={33} height={33} alt="" priority/><b>AVENZO<span>.</span></b>
           </Link>
+          {viewer&&<Link href={studioLink("profile")} className="st-board-member" aria-label="Open your profile">
+            <Avatar person={viewer}/><strong>{viewer.display_name||viewer.username}</strong><small>@{viewer.username}</small>
+          </Link>}
           <nav aria-label="Main navigation" className="st-nav">
             <small>AVENZO</small>
             {nav.map(({id,label,icon:Icon})=><Link aria-label={label} title={label} aria-current={view===id&&!post?"page":undefined} key={id} href={studioLink(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}
@@ -158,7 +165,7 @@ export default function StudioApp() {
               {data.follows?.filter(f=>participant(f.follower_id)).map(f=>{const p=participant(f.follower_id)!;return <article className="st-person" key={p.id}><Link href={studioLink("profile",p.id)}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>{f.approved?"followed you":"requested to follow you"}</small></span></Link>{!f.approved&&<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act("acceptFollow",p.id)}>Accept</button><button className="st-button st-subtle" disabled={writing} onClick={()=>act("declineFollow",p.id)}>Decline</button></div>}</article>;})}
               {data.activity?.filter(a=>participant(a.user_id)).map(a=>{const p=participant(a.user_id)!;return <article className="st-person" key={a.post_id+a.user_id}><Link href={"/home?post="+a.post_id}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>liked your post</small></span></Link></article>;})}
              </div>
-           : <div className="st-stack">
+           : <div className={"st-stack"+(homeFeed&&data.posts?.length?" st-board-feed":"")}>
                {data.posts?.length? data.posts.map(p=><FeedCard key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
                  title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
                  text={post||view==="profile"&&!data.person?"It may be private or no longer available.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>

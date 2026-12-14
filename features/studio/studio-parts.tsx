@@ -98,6 +98,7 @@ export function FeedCard({post,own,clipView=false,activeClip=clipView,onChanged}
       {post.kind!=="post"&&<span className="st-chip">{post.kind==="clip"?"Reel":"Moment"}</span>}
       {own&&<button type="button" className="st-icon st-remove" disabled={busy} aria-label="Delete post" onClick={()=>{if(window.confirm("Delete this post?"))void run("deletePost");}}><Trash2 size={16}/></button>}
     </header>
+    {!media&&post.body&&<p className="st-post-copy">{post.body}</p>}
     {media&&(post.media_type==="video"?
       <StudioVideo src={media} active={activeClip}/>:
       // eslint-disable-next-line @next/next/no-img-element -- signed private URLs must not be cached by the Next image service.
@@ -108,7 +109,7 @@ export function FeedCard({post,own,clipView=false,activeClip=clipView,onChanged}
       <button type="button" className="st-icon" aria-label="Copy post link" title={copied?"Copied":"Copy link"} onClick={copyLink}><Link2 size={18}/><span className="st-action-label" role="status">{copied?"Copied":""}</span></button>
       <button className="st-icon st-save" aria-label={post.saved?"Remove from saved":"Save post"} aria-pressed={post.saved} disabled={busy} onClick={()=>run("save",{enabled:!post.saved})}><Bookmark size={18}/></button>
     </footer>
-    {post.body&&<p className="st-post-copy">{post.body}</p>}
+    {media&&post.body&&<p className="st-post-copy">{post.body}</p>}
     {warning&&<p className="st-notice" role="alert">{warning}</p>}
     {open&&<section className="st-comments" aria-label="Comments">
       {comments===null?<p role="status">Loading comments…</p>:comments.length===0?<p>No comments yet.</p>:comments.map(c=><div key={c.id}><Avatar person={c.author} compact/><span><strong>{display(c.author)}</strong><p>{c.body}</p></span></div>)}
