@@ -1,0 +1,212 @@
+import { NextResponse } from "next/server";
+import { createClient } from "../../../lib/supabase/server";
+import { cleanText, isStudioView, ownStudioMedia, STUDIO_BUCKET, studioUuid } from "../../../features/studio/contract";
+import type { Card, Post, Snapshot } from "../../../features/studio/contract";
+
+export const dynamic = "force-dynamic";
+const options = { "Cache-Control": "private, no-store" };
+const pageSize = 24;
+type DB = Awaited<ReturnType<typeof createClient>>;
+type Row = Omit<Post, "media_url" | "author" | "liked" | "saved" | "likeCount" | "commentCount"> & {
+  media_path: string | null;
+  studio_likes: Array<{ count: number }>;
+  studio_comments: Array<{ count: number }>;
+};
+const selectPost = "id,author_id,kind,body,media_type,media_path,created_at,studio_likes(count),studio_comments(count)";
+const response = (body: object, status = 200) => NextResponse.json(body, { status, headers: options });
+function unavailable(error: unknown) {
+  const code = (error as { code?: string } | null)?.code ?? "";
+  if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code))
+    return response({ code: "STUDIO_NOT_READY", error: "The new social database is not enabled in this environment." }, 503);
+  if (["42501","23514","23503"].includes(code))
+    return response({ code: "NOT_ALLOWED", error: "This action is not allowed for this account or item." }, 403);
+  return response({ code: "RETRY", error: "AVENZO could not complete that request. Try again." }, 503);
+}
+function dataOf<T>(result: { data: T | null; error: unknown }): T | null {
+  if (result.error) throw result.error;
+  return result.data;
+}
+async function account() {
+  const db = await createClient();
+  const { data, error } = await db.auth.getUser();
+  if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) throw error;
+  const user = data.user;
+  if (!user?.email_confirmed_at) return { denied: response({error:"Sign in to AVENZO."},401) } as const;
+  const assurance = dataOf(await db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if (assurance?.nextLevel === "aal2" && assurance.currentLevel !== "aal2")
+    return { denied: response({error:"Complete two-factor verification."},403) } as const;
+  const viewer = dataOf<Card>(await db.from("profiles").select("id,username,display_name,avatar_url").eq("id",user.id).is("deactivated_at",null).maybeSingle());
+  if (!viewer) return { denied: response({error:"Your active profile could not be found."},403) } as const;
+  return {db, viewer} as const;
+}
+async function cards(db: DB, ids: string[]) {
+  const unique = [...new Set(ids)].slice(0,160);
+  if (!unique.length) return [] as Card[];
+  return (dataOf(await db.rpc("studio_cards",{people:unique})) ?? []) as Card[];
+}
+async function decorate(db: DB, rows: Row[], viewer: string) {
+  if (!rows.length) return [] as Post[];
+  const ids = rows.map(r=>r.id);
+  const paths = rows.flatMap(r=>r.media_path?[r.media_path]:[]);
+  const [authors, likes, saves, signed] = await Promise.all([
+    cards(db,rows.map(p=>p.author_id)),
+    db.from("studio_likes").select("post_id").eq("user_id",viewer).in("post_id",ids).then(dataOf),
+    db.from("studio_saves").select("post_id").eq("user_id",viewer).in("post_id",ids).then(dataOf),
+    paths.length ? db.storage.from(STUDIO_BUCKET).createSignedUrls(paths,300).then(r=>r.data??[]) : [],
+  ]);
+  return rows.map(({media_path, studio_likes, studio_comments, ...p})=>({
+    ...p,
+    author: authors.find(x=>x.id===p.author_id)??null,
+    media_url: signed.find(x=>x.path===media_path)?.signedUrl??null,
+    liked: Boolean(likes?.some(x=>x.post_id===p.id)),
+    saved: Boolean(saves?.some(x=>x.post_id===p.id)),
+    likeCount: studio_likes?.[0]?.count??0,
+    commentCount: studio_comments?.[0]?.count??0,
+  }));
+}
+
+export async function GET(request: Request) {
+  try {
+    const session=await account();
+    if (session.denied) return session.denied;
+    const {db,viewer}=session; const q=new URL(request.url).searchParams;
+    const view=q.get("view")??"home"; const other=q.get("person"); const post=q.get("post");
+    const before=q.get("before"); const beforeDate=before?new Date(before):null;
+    if ((!isStudioView(view)&&view!=="comments")||(other&&!studioUuid(other))||(post&&!studioUuid(post))||(beforeDate&&Number.isNaN(+beforeDate)))
+      return response({error:"Invalid view or item."},400);
+    const result: Snapshot={viewer};
+    if (view==="comments") {
+      if (!post) return response({error:"Choose a post."},400);
+      const rows=dataOf(await db.from("studio_comments").select("id,author_id,body,created_at").eq("post_id",post).order("created_at",{ascending:false}).limit(64))??[];
+      const people=await cards(db,rows.map(c=>c.author_id));
+      result.comments=rows.toReversed().map(c=>({...c,author:people.find(p=>p.id===c.author_id)??null}));
+      return response(result);
+    }
+    if (view==="discover") {
+      result.people=dataOf(await db.rpc("studio_people",{term:(q.get("q")??"").trim().replace(/^@/,"").slice(0,64),person:null}))??[];
+      return response(result);
+    }
+    if (view==="messages") {
+      let messages=db.from("studio_messages").select("id,sender_id,recipient_id,body,created_at");
+      if (other) messages=messages.or(`and(sender_id.eq.${viewer.id},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${viewer.id})`);
+      if (beforeDate) messages=messages.lt("created_at",beforeDate.toISOString());
+      const data=dataOf(await messages.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(60))??[];
+      result.messages=other?data.toReversed():data;
+      result.nextBefore=data.length===60?data.at(-1)?.created_at??null:null;
+      result.cards=await cards(db,[...data.flatMap(m=>[m.sender_id,m.recipient_id]),...(other?[other]:[])]);
+      return response(result);
+    }
+    if (view==="activity") {
+      const own=dataOf(await db.from("studio_posts").select("id").eq("author_id",viewer.id).order("created_at",{ascending:false}).limit(60))??[];
+      const follows=dataOf(await db.from("studio_follows").select("follower_id,followed_id,approved,created_at").eq("followed_id",viewer.id).order("created_at",{ascending:false}).limit(40))??[];
+      const likes=own.length?dataOf(await db.from("studio_likes").select("post_id,user_id,created_at").in("post_id",own.map(x=>x.id)).neq("user_id",viewer.id).order("created_at",{ascending:false}).limit(40))??[]:[];
+      result.activity=likes;result.follows=follows;
+      result.cards=await cards(db,[...follows.map(f=>f.follower_id),...likes.map(l=>l.user_id)]);
+      return response(result);
+    }
+    let posts=db.from("studio_posts").select(selectPost);
+    if (post) posts=posts.eq("id",post);
+    else if (view==="clips") posts=posts.eq("kind","clip");
+    else if (view==="moments") posts=posts.eq("kind","moment").gt("created_at",new Date(Date.now()-86400000).toISOString());
+    else posts=posts.neq("kind","moment");
+    if (!post && view==="profile") {
+      const person=other??viewer.id;
+      const records=dataOf(await db.rpc("studio_people",{term:"",person}))??[];
+      result.person=records[0]??null;
+      result.follows=dataOf(await db.from("studio_follows").select("follower_id,followed_id,approved,created_at").eq("follower_id",viewer.id).eq("followed_id",person))??[];
+      posts=posts.eq("author_id",person);
+    }
+    if (!post && view==="saved") {
+      const saved=dataOf(await db.from("studio_saves").select("post_id").eq("user_id",viewer.id).order("created_at",{ascending:false}).limit(120))??[];
+      if (!saved.length) return response({...result,posts:[]});
+      posts=posts.in("id",saved.map(s=>s.post_id));
+    }
+    if (!post && view==="home" && q.get("feed")==="following") {
+      const follows=dataOf(await db.from("studio_follows").select("followed_id").eq("follower_id",viewer.id).eq("approved",true).limit(300))??[];
+      posts=posts.in("author_id",[viewer.id,...follows.map(f=>f.followed_id)]);
+    }
+    if (beforeDate) posts=posts.lt("created_at",beforeDate.toISOString());
+    const [rows,moments]=await Promise.all([
+      posts.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(post?1:pageSize).then(dataOf),
+      view==="home"&&!post&&!before ? db.from("studio_posts").select(selectPost).eq("kind","moment")
+        .gt("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(12).then(dataOf) : [],
+    ]);
+    const feed=rows??[]; const decorated=await decorate(db,[...feed,...(moments??[])],viewer.id);
+    result.posts=decorated.slice(0,feed.length);result.moments=decorated.slice(feed.length);
+    result.nextBefore=feed.length===pageSize?feed.at(-1)?.created_at??null:null;
+    return response(result);
+  } catch(error) { return unavailable(error); }
+}
+
+export async function POST(request: Request) {
+  try {
+    const origin = request.headers.get("origin");
+    const host = request.headers.get("host")?.toLowerCase();
+    const fetchSite = request.headers.get("sec-fetch-site");
+    let sameOrigin = false;
+    try {
+      const url = new URL(origin ?? "");
+      // Next may normalize Request.url to an internal listener. Match the
+      // actual Host header instead of depending on the internal origin.
+      sameOrigin = (url.protocol === "http:" || url.protocol === "https:") &&
+        (url.host.toLowerCase() === host || url.origin === new URL(request.url).origin);
+    } catch { /* Missing and invalid origins are denied. */ }
+    if (!sameOrigin || fetchSite === "cross-site" || fetchSite === "same-site")
+      return response({error:"Open AVENZO to send this request."},403);
+    if (Number(request.headers.get("content-length")??0)>16384) return response({error:"Request is too large."},413);
+    const raw=await request.text();
+    if(raw.length>16384) return response({error:"Request is too large."},413);
+    let input: Record<string,unknown>;
+    try { const value=JSON.parse(raw); if(!value||typeof value!=="object"||Array.isArray(value)) throw Error(); input=value; }
+    catch { return response({error:"Invalid request."},400); }
+    const session=await account();
+    if (session.denied) return session.denied;
+    const {db,viewer}=session;const user=viewer.id; const {action,post,person}=input;
+    if (action==="publish") {
+      const {kind,mediaPath,mediaType}=input; const body=cleanText(input.body,1200);
+      if ((kind!=="post"&&kind!=="clip"&&kind!=="moment")||body===null||(!body&&!mediaPath)||
+       (kind==="clip"&&mediaType!=="video")||(mediaPath?!ownStudioMedia(mediaPath,user,mediaType):mediaType!=null))
+        return response({error:"Add a valid caption or supported media."},400);
+      if(mediaPath&&typeof mediaPath==="string") {
+        const {error}=await db.storage.from(STUDIO_BUCKET).createSignedUrl(mediaPath,30);
+        if(error) return response({error:"The media upload could not be found. Try again."},400);
+      }
+      const row=dataOf<{id:string}>(await db.from("studio_posts").insert({author_id:user,kind,body,media_path:mediaPath??null,media_type:mediaType??null}).select("id").single());
+      return response({ok:true,id:row?.id},201);
+    }
+    if (action==="like"||action==="save") {
+      if(!studioUuid(post)||typeof input.enabled!=="boolean") return response({error:"Invalid post."},400);
+      const table=action==="like"?"studio_likes":"studio_saves";
+      if(input.enabled){
+        const result=await db.from(table).insert({post_id:post,user_id:user});
+        if(result.error?.code!=="23505") dataOf(result);
+      } else dataOf(await db.from(table).delete().eq("post_id",post).eq("user_id",user));
+    } else if(action==="deletePost"){
+      if(!studioUuid(post)) return response({error:"Invalid post."},400);
+      const row=dataOf<{media_path:string|null}>(await db.from("studio_posts").delete().eq("id",post).eq("author_id",user).select("media_path").maybeSingle());
+      if(!row) return response({error:"Post not found."},404);
+      if(row.media_path) await db.storage.from(STUDIO_BUCKET).remove([row.media_path]);
+    } else if(action==="comment"){
+      const body=cleanText(input.body,400);
+      if(!studioUuid(post)||!body) return response({error:"Write a comment first."},400);
+      dataOf(await db.from("studio_comments").insert({post_id:post,author_id:user,body}));
+    } else if(action==="message"){
+      const body=cleanText(input.body,2000);
+      if(!studioUuid(person)||person===user||!body) return response({error:"Choose a recipient and enter your message."},400);
+      dataOf(await db.from("studio_messages").insert({sender_id:user,recipient_id:person,body}));
+    } else if(action==="follow"||action==="unfollow"||action==="acceptFollow"||action==="declineFollow"||action==="block"||action==="unblock"){
+      if(!studioUuid(person)||person===user) return response({error:"Choose another account."},400);
+      if(action==="follow"){
+        const result=await db.from("studio_follows").insert({follower_id:user,followed_id:person});
+        if(result.error?.code!=="23505") dataOf(result);
+      } else if(action==="unfollow") dataOf(await db.from("studio_follows").delete().eq("follower_id",user).eq("followed_id",person));
+      else if(action==="acceptFollow") dataOf(await db.from("studio_follows").update({approved:true}).eq("followed_id",user).eq("follower_id",person));
+      else if(action==="declineFollow") dataOf(await db.from("studio_follows").delete().eq("followed_id",user).eq("follower_id",person));
+      else if(action==="block") {
+        const result=await db.from("studio_blocks").insert({blocker_id:user,blocked_id:person});
+        if(result.error?.code!=="23505") dataOf(result);
+      } else dataOf(await db.from("studio_blocks").delete().eq("blocker_id",user).eq("blocked_id",person));
+    } else return response({error:"Unknown action."},400);
+    return response({ok:true});
+  } catch(error) { return unavailable(error); }
+}
