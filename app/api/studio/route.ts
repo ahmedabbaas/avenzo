@@ -7,6 +7,7 @@ import { verifyStudioMediaHeader } from "../../../features/studio/media-verifica
 export const dynamic = "force-dynamic";
 const options = { "Cache-Control": "private, no-store" };
 const pageSize = 24;
+const messageCursorTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 type DB = Awaited<ReturnType<typeof createClient>>;
 type Row = Omit<Post, "media_url" | "author" | "liked" | "saved" | "likeCount" | "commentCount"> & {
   media_path: string | null;
@@ -73,7 +74,9 @@ export async function GET(request: Request) {
     const {db,viewer}=session; const q=new URL(request.url).searchParams;
     const view=q.get("view")??"home"; const other=q.get("person"); const post=q.get("post");
     const before=q.get("before"); const beforeDate=before?new Date(before):null;
-    if ((!isStudioView(view)&&view!=="comments")||(other&&!studioUuid(other))||(post&&!studioUuid(post))||(beforeDate&&Number.isNaN(+beforeDate)))
+    const beforeId=q.get("beforeId");
+    if ((!isStudioView(view)&&view!=="comments")||(other&&!studioUuid(other))||(post&&!studioUuid(post))||(beforeDate&&Number.isNaN(+beforeDate))
+      ||(beforeId!==null&&(view!=="messages"||!studioUuid(beforeId)||!before||!messageCursorTime.test(before))))
       return response({error:"Invalid view or item."},400);
     const result: Snapshot={viewer};
     if (view==="comments") {
@@ -89,12 +92,23 @@ export async function GET(request: Request) {
     }
     if (view==="messages") {
       let messages=db.from("studio_messages").select("id,sender_id,recipient_id,body,created_at");
-      if (other) messages=messages.or(`and(sender_id.eq.${viewer.id},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${viewer.id})`);
-      if (beforeDate) messages=messages.lt("created_at",beforeDate.toISOString());
-      const data=dataOf(await messages.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(60))??[];
-      result.messages=other?data.toReversed():data;
-      result.nextBefore=data.length===60?data.at(-1)?.created_at??null:null;
-      result.cards=await cards(db,[...data.flatMap(m=>[m.sender_id,m.recipient_id]),...(other?[other]:[])]);
+      if (other) {
+        // Messages cannot address their own sender (database constraint), so these
+        // two participant filters match only this thread in either direction.
+        const participants=[viewer.id,other];
+        messages=messages.in("sender_id",participants).in("recipient_id",participants);
+      }
+      if (before&&beforeId) {
+        // Retain Postgres timestamp precision and use the same ID tiebreaker as the sort.
+        messages=messages.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
+      } else if (beforeDate) messages=messages.lt("created_at",beforeDate.toISOString());
+      const data=dataOf(await messages.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(61))??[];
+      const page=data.slice(0,60);
+      const cursor=data.length>60?page.at(-1):undefined;
+      result.messages=other?page.toReversed():page;
+      result.nextBefore=cursor?.created_at??null;
+      result.nextBeforeId=cursor?.id??null;
+      result.cards=await cards(db,[...page.flatMap(m=>[m.sender_id,m.recipient_id]),...(other?[other]:[])]);
       return response(result);
     }
     if (view==="activity") {

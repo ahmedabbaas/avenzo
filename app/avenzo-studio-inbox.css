@@ -1,5 +1,4 @@
 /* Messages workspace: deliberately isolated from the rest of the Studio surfaces. */
-.studio-web.st-im-page .st-layout{grid-template-columns:var(--st-nav-width) minmax(0,1fr)}
 .st-im{
   --im-panel:var(--st-card);--im-ink:var(--st-ink);--im-muted:var(--st-muted);
   --im-line:var(--st-line);--im-rest:var(--st-bg);--im-soft:var(--st-soft);

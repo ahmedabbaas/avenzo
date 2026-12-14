@@ -20,10 +20,13 @@ const dayLabel = (stamp: string) => new Date(stamp).toLocaleDateString(undefined
 const clock = (stamp: string) => new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const previewTime = (stamp: string) => dateKey(stamp) === new Date().toDateString()
   ? clock(stamp) : new Date(stamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-const makeQuery = (person?: string, before?: string) => {
+type InboxPage = Pick<Snapshot, "messages" | "cards" | "nextBefore" | "nextBeforeId">;
+type Cursor = { nextBefore?: string | null; nextBeforeId?: string | null };
+const makeQuery = (person?: string, cursor?: Cursor) => {
   const q = new URLSearchParams({ view: "messages" });
   if (person) q.set("person", person);
-  if (before) q.set("before", before);
+  if (cursor?.nextBefore) q.set("before", cursor.nextBefore);
+  if (cursor?.nextBefore && cursor.nextBeforeId) q.set("beforeId", cursor.nextBeforeId);
   return q.toString();
 };
 function distinctMessages(messages: Message[]) {
@@ -37,7 +40,6 @@ function InboxState({ icon: Icon = MessageCircle, title, children, busy = false,
   </div>;
 }
 
-type InboxPage = Pick<Snapshot, "messages" | "cards" | "nextBefore">;
 export default function StudioInbox({ data, error, person, onChanged }:
   { data?: Snapshot; error?: string; person?: string; onChanged: () => void }) {
   const [filter, setFilter] = useState("");
@@ -45,7 +47,7 @@ export default function StudioInbox({ data, error, person, onChanged }:
   const [history, setHistory] = useState<InboxPage[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [historyError, setHistoryError] = useState("");
-  const cursor = history.length ? history.at(-1)?.nextBefore : data?.nextBefore;
+  const cursor = history.length ? history.at(-1) : data;
   const cards = new Map([...(data?.cards ?? []), ...history.flatMap(page => page.cards ?? [])].map(card => [card.id, card]));
   const seen = new Set<string>();
   const items = [...(data?.messages ?? []), ...history.flatMap(page => page.messages ?? [])].flatMap(message => {
@@ -58,7 +60,7 @@ export default function StudioInbox({ data, error, person, onChanged }:
   const term = filter.trim().replace(/^@/, "").toLowerCase();
   const results = items.filter(({ card }) => !term || name(card).toLowerCase().includes(term) || card.username.toLowerCase().includes(term));
   async function more() {
-    if (!cursor || loadingMore) return;
+    if (!cursor?.nextBefore || loadingMore) return;
     setLoadingMore(true);
     setHistoryError("");
     try {
@@ -95,7 +97,7 @@ export default function StudioInbox({ data, error, person, onChanged }:
             <p>{term ? "Try a different name or search for someone new." : "Start a conversation with someone on AVENZO."}</p>
             <button className="st-im-plain" onClick={() => setNewOpen(true)}>{term ? "Find people" : "New message"}</button>
           </InboxState> : null}
-        {cursor && <button type="button" className="st-im-plain st-im-more" disabled={loadingMore} onClick={more}>{loadingMore ? "Loading…" : "Show older conversations"}<ChevronDown size={14}/></button>}
+        {cursor?.nextBefore && <button type="button" className="st-im-plain st-im-more" disabled={loadingMore} onClick={more}>{loadingMore ? "Loading…" : "Show older conversations"}<ChevronDown size={14}/></button>}
         {historyError && <p role="alert" className="st-im-error">{historyError}</p>}
       </div>
     </section>
@@ -113,7 +115,8 @@ export default function StudioInbox({ data, error, person, onChanged }:
 function Thread({ person, onChanged }: { person: string; onChanged: () => void }) {
   const [latest, setLatest] = useState<Snapshot>();
   const [older, setOlder] = useState<Message[]>([]);
-  const [olderCursor, setOlderCursor] = useState<{ next?: string | null }>();
+  const [olderCursor, setOlderCursor] = useState<Cursor>();
+  const loadedEarlier = useRef(false);
   const [problem, setProblem] = useState("");
   const [sendProblem, setSendProblem] = useState("");
   const [draft, setDraft] = useState("");
@@ -123,7 +126,7 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
   const timeline = useRef<HTMLDivElement>(null);
   const scroll = useRef<{ mode: "bottom" | "preserve"; height?: number } | null>({ mode: "bottom" });
   const other = latest?.cards?.find(card => card.id === person && card.id !== latest.viewer.id);
-  const archiveCursor = olderCursor ? olderCursor.next : latest?.nextBefore;
+  const archiveCursor = olderCursor ?? latest;
   const messages = distinctMessages([...older, ...(latest?.messages ?? [])]);
   const finalId = messages.at(-1)?.id;
 
@@ -133,7 +136,14 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
       if (controller.signal.aborted) return;
       const box = timeline.current;
       if (!box || box.scrollHeight - box.scrollTop - box.clientHeight < 96) scroll.current = { mode: "bottom" };
-      setLatest(page);
+      const keepEarlier = loadedEarlier.current;
+      setLatest(previous => {
+        if (!keepEarlier || !page.nextBefore || !previous?.messages?.length || !page.messages?.length) return page;
+        const firstId = page.messages[0].id;
+        const join = previous.messages.findIndex(message => message.id === firstId);
+        if (join < 1) return page;
+        return { ...page, messages: [...previous.messages.slice(0, join), ...page.messages] };
+      });
       setProblem("");
     }).catch((e: Error) => {
       if (!controller.signal.aborted) setProblem(e.message);
@@ -157,14 +167,15 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
   }, [messages.length, finalId]);
 
   async function previous() {
-    if (!archiveCursor || paging) return;
+    if (!archiveCursor?.nextBefore || paging) return;
     setPaging(true);
     setProblem("");
     try {
       const page = await studioGet(makeQuery(person, archiveCursor));
       scroll.current = { mode: "preserve", height: timeline.current?.scrollHeight };
       setOlder(old => distinctMessages([...(page.messages ?? []), ...old]));
-      setOlderCursor({ next: page.nextBefore });
+      loadedEarlier.current = true;
+      setOlderCursor({ nextBefore: page.nextBefore, nextBeforeId: page.nextBeforeId });
     } catch (e) {
       setProblem((e as Error).message);
     } finally {
@@ -204,7 +215,7 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
         : <InboxState busy icon={LoaderCircle} title="Opening conversation"/>}
     </div> : !other ? <div className="st-im-thread-body"><InboxState icon={CircleAlert} title="Conversation unavailable"><p>This profile may no longer be accessible.</p><Link href={inboxUrl} className="st-im-plain">Back to messages</Link></InboxState></div> : <>
       <div className="st-im-timeline" ref={timeline} tabIndex={0} aria-label="Conversation history">
-        {archiveCursor && <button type="button" className="st-im-plain st-im-more" disabled={paging} onClick={previous}>{paging ? "Loading…" : "Load earlier messages"}</button>}
+        {archiveCursor?.nextBefore && <button type="button" className="st-im-plain st-im-more" disabled={paging} onClick={previous}>{paging ? "Loading…" : "Load earlier messages"}</button>}
         {!messages.length ? <InboxState title="Say hello"><p>Send the first message to {name(other)}.</p></InboxState> :
           <ol className="st-im-log" aria-label="Messages">
             {messages.map((message, index) => {

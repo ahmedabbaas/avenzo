@@ -22,7 +22,7 @@ export type Comment = { id: string; author_id: string; body: string; created_at:
 export type Snapshot = {
   viewer: Card; posts?: Post[]; moments?: Post[]; people?: Person[]; person?: Person | null;
   follows?: { follower_id: string; followed_id: string; approved: boolean; created_at: string }[];
-  messages?: Message[]; comments?: Comment[]; cards?: Card[]; nextBefore?: string | null;
+  messages?: Message[]; comments?: Comment[]; cards?: Card[]; nextBefore?: string | null; nextBeforeId?: string | null;
   activity?: { post_id: string; user_id: string; created_at: string }[];
 };
 
