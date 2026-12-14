@@ -11,6 +11,7 @@ import type { Person, PostKind, Snapshot, StudioView } from "./contract";
 import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
 import StudioInbox from "./studio-inbox";
 import StudioMomentTray from "./studio-moment-tray";
+import StudioReels from "./studio-reels";
 
 const nav = [
   {id:"home",label:"Home",icon:Home},{id:"discover",label:"Discover",icon:Compass},
@@ -119,7 +120,7 @@ export default function StudioApp() {
             <small>AVENZO</small>
             {nav.map(({id,label,icon:Icon})=><Link aria-current={view===id&&!post?"page":undefined} key={id} href={studioLink(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}
           </nav>
-          <button className="st-button st-primary st-compose" onClick={()=>setComposer(startKind)} disabled={!viewer}><Plus size={18}/> {startKind==="clip"?"New clip":startKind==="moment"?"New moment":"New post"}</button>
+          <button className="st-button st-primary st-compose" onClick={()=>setComposer(startKind)} disabled={!viewer}><Plus size={18}/> {startKind==="clip"?"New reel":startKind==="moment"?"New moment":"New post"}</button>
           <div className="st-account"><Link href={studioLink("profile")}><Avatar person={viewer} compact/><span><b>{viewer?.display_name||viewer?.username||"Account"}</b>{viewer&&<small>@{viewer.username}</small>}</span></Link><button className="st-icon" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div>
           <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
@@ -140,17 +141,18 @@ export default function StudioApp() {
            :error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
            :!data?<div className="st-loading" role="status"><span/>Loading {title.toLowerCase()}…</div>
            :view==="discover"&&!post ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
+           :view==="clips"&&!post ? <StudioReels items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="activity"&&!post ? <div className="st-stack">
               {!(data.activity?.length||data.follows?.length)&&<Empty icon={Bell} title="You're all caught up" text="Likes and follow requests will appear here."/>}
               {data.follows?.filter(f=>participant(f.follower_id)).map(f=>{const p=participant(f.follower_id)!;return <article className="st-person" key={p.id}><Link href={studioLink("profile",p.id)}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>{f.approved?"followed you":"requested to follow you"}</small></span></Link>{!f.approved&&<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act("acceptFollow",p.id)}>Accept</button><button className="st-button st-subtle" disabled={writing} onClick={()=>act("declineFollow",p.id)}>Decline</button></div>}</article>;})}
               {data.activity?.filter(a=>participant(a.user_id)).map(a=>{const p=participant(a.user_id)!;return <article className="st-person" key={a.post_id+a.user_id}><Link href={"/home?post="+a.post_id}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>liked your post</small></span></Link></article>;})}
              </div>
-           : <div className={view==="clips"&&!post?"st-stack st-clip-stream":"st-stack"}>
+           : <div className="st-stack">
                {view==="profile"&&!post&&data.person&&<section className="st-profile"><Avatar person={data.person}/><div><h2>{data.person.display_name||data.person.username}{data.person.is_private?" · Private":""}</h2><small>@{data.person.username}</small>{data.person.bio&&<p>{data.person.bio}</p>}</div>
                  {own?<Link className="st-button st-subtle" href="/settings">Settings</Link>:<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act(relation?"unfollow":"follow",data.person!.id)}>{relation?(relation.approved?"Unfollow":"Cancel request"):"Follow"}</button><Link className="st-button st-subtle" href={studioLink("messages",data.person.id)}>Message</Link><button className="st-button st-subtle" disabled={writing} onClick={()=>{if(window.confirm("Block this profile?"))void act("block",data.person!.id);}}>Block</button></div>}
                </section>}
-               {data.posts?.length? data.posts.map(p=><FeedCard key={p.id} post={p} clipView={view==="clips"&&!post} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="clips"?Clapperboard:view==="moments"?Sparkles:Home}
-                 title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":view==="saved"?"Nothing saved yet":view==="clips"?"No clips yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
+               {data.posts?.length? data.posts.map(p=><FeedCard key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
+                 title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
                  text={post||view==="profile"&&!data.person?"It may be private or no longer available.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>
                  {view==="home"&&!post&&<Link className="st-button st-subtle" href={studioLink("discover")}>Discover people <ArrowRight size={15}/></Link>}
                </Empty>}
@@ -160,7 +162,7 @@ export default function StudioApp() {
       </div>
       <nav className="st-mobile-nav" aria-label="Mobile navigation">{mobileNav.map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
 
-      {composer&&viewer&&<Composer viewer={viewer} startingKind={composer} onClose={()=>setComposer(null)} onSent={()=>{if(view==="home"&&composer==="clip")router.push(studioLink("clips"));else if(view==="home"&&composer==="moment")router.push(studioLink("moments"));else refresh();setComposer(null);}}/>}
+      {composer&&viewer&&<Composer viewer={viewer} startingKind={composer} onClose={()=>setComposer(null)} onSent={(kind)=>{setComposer(null);if(kind==="clip"&&view!=="clips")router.push(studioLink("clips"));else if(kind==="moment"&&view!=="moments")router.push(studioLink("moments"));else if(kind==="post"&&view!=="home")router.push("/home");else refresh();}}/>}
     </div>
   );
 }

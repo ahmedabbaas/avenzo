@@ -303,3 +303,26 @@
   .st-tray-ring{width:55px;height:55px}
   .st-tray-ring>.st-avatar{width:45px;height:45px}
 }
+
+/* Reels have their own keyboard- and touch-friendly viewing surface. */
+.st-reels{display:grid;gap:10px;min-width:0}
+.st-reels-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--st-line);border-radius:var(--st-radius);background:var(--st-card);padding:8px 12px}
+.st-reels-tools>div{display:flex;align-items:center;gap:8px;font-weight:750}
+.st-reel-index{font-size:12px;color:var(--st-muted)}
+.st-reel-track{position:relative;max-height:min(76svh,820px);overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y proximity;scrollbar-gutter:stable;display:grid;gap:12px;padding:1px 3px}
+.st-reel-item{scroll-snap-align:start;min-width:0}
+.st-reel-item .st-post-media{max-height:min(61svh,650px);aspect-ratio:9/16;min-height:210px;object-fit:contain;border-radius:13px}
+.st-attachment-preview{position:relative;background:var(--st-bg);border:1px solid var(--st-line);border-radius:12px;overflow:hidden;display:grid;place-items:center;margin-top:2px}
+.st-attachment-preview :is(img,video){max-width:100%;max-height:240px;object-fit:contain}
+.st-attachment-preview button{position:absolute;right:6px;top:6px}
+.st-attachment-hint{color:var(--st-muted);font-size:12px;margin:0}
+@media(max-width:680px){.st-reel-track{max-height:67svh;scrollbar-gutter:auto}.st-reel-item .st-post-media{max-height:47svh;min-height:150px}}
+@media(prefers-reduced-motion:reduce){.st-reel-track{scroll-behavior:auto;scroll-snap-type:none}}
+
+.st-reels{width:min(100%,560px);margin-inline:auto}
+.st-reel-track{gap:0;padding:0;scroll-snap-type:y mandatory;scroll-padding:0}
+.st-reel-item:not(:last-child){margin-bottom:12px}
+.st-reel-item .st-post{background:var(--st-card)}
+.st-reel-item .st-post-media{background:#0b0c0a;max-height:min(54svh,580px)}
+@media(max-width:680px){.st-reel-item .st-post-media{max-height:45svh}}
+@media(prefers-reduced-motion:reduce){.st-reel-track{scroll-snap-type:y proximity}}

@@ -16,7 +16,7 @@ export default function StudioMomentTray({ viewer, moments, onCreate }: {
       <li>
         <button type="button" className="st-tray-item st-tray-own" onClick={onCreate} aria-label="Add your moment">
           <span className="st-tray-ring"><Avatar person={viewer}/><span className="st-tray-plus"><Plus size={13} aria-hidden="true"/></span></span>
-          <span>Your moment</span>
+          <span>Add</span>
         </button>
       </li>
       {moments.map((moment) => {

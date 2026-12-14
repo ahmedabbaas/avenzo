@@ -66,7 +66,7 @@ function StudioVideo({src,active}:{src:string;active:boolean}){
   },[src,active,media_autoplay_videos,data_saving_mode,use_less_mobile_data]);
   return <video ref={video} className="st-post-media" src={src} controls preload={data_saving_mode?"none":"metadata"} playsInline aria-label="AVENZO post video"/>;
 }
-export function FeedCard({post,own,clipView=false,onChanged}:{post:Post;own:boolean;clipView?:boolean;onChanged:()=>void}){
+export function FeedCard({post,own,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;clipView?:boolean;activeClip?:boolean;onChanged:()=>void}){
   const [comments,setComments]=useState<Comment[]|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -99,7 +99,7 @@ export function FeedCard({post,own,clipView=false,onChanged}:{post:Post;own:bool
       {own&&<button type="button" className="st-icon st-remove" disabled={busy} aria-label="Delete post" onClick={()=>{if(window.confirm("Delete this post?"))void run("deletePost");}}><Trash2 size={16}/></button>}
     </header>
     {media&&(post.media_type==="video"?
-      <StudioVideo src={media} active={clipView}/>:
+      <StudioVideo src={media} active={activeClip}/>:
       // eslint-disable-next-line @next/next/no-img-element -- signed private URLs must not be cached by the Next image service.
       <img className="st-post-media" onDoubleClick={()=>{if(!post.liked)void run("like",{enabled:true});}} src={media} alt="Image attached to this post" loading="lazy" decoding="async"/>)}
     <footer className="st-post-actions">
@@ -119,42 +119,73 @@ export function FeedCard({post,own,clipView=false,onChanged}:{post:Post;own:bool
     </section>}
   </article>;
 }
-export function Composer({viewer,startingKind,onClose,onSent}:{viewer:Card;startingKind:PostKind;onClose:()=>void;onSent:()=>void}){
+export function Composer({viewer,startingKind,onClose,onSent}:{viewer:Card;startingKind:PostKind;onClose:()=>void;onSent:(kind:PostKind)=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [kind,setKind]=useState(startingKind);
   const [caption,setCaption]=useState("");
   const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState<string|null>(null);
+  const fileInput=useRef<HTMLInputElement>(null);
+  const uploaded=useRef<{file:File; path:string}|null>(null);
+  const [phase,setPhase]=useState<"upload"|"publish"|null>(null);
   const [problem,setProblem]=useState("");
-  const [busy,setBusy]=useState(false);
+  const busy=phase!==null;
   useEffect(()=>{const d=dialog.current;d?.showModal();return()=>d?.close();},[]);
+  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
+  function selectFile(next:File|null){
+    setProblem("");
+    if(next&&(!(next.type in MEDIA)||next.size>MAX_MEDIA_BYTES||next.size<1)){
+      setProblem("Choose a JPG, PNG, WebP, MP4 or WebM file up to 24 MB.");
+      if(fileInput.current)fileInput.current.value="";
+      setFile(null);setPreview(null);uploaded.current=null;
+      return;
+    }
+    if(uploaded.current?.file!==next)uploaded.current=null;
+    setFile(next);
+    setPreview(next?URL.createObjectURL(next):null);
+    if(!next&&fileInput.current)fileInput.current.value="";
+  }
   async function publish(e:FormEvent){
     e.preventDefault(); if(busy)return;
     setProblem(""); const body=caption.trim();
     const ext=file?MEDIA[file.type as keyof typeof MEDIA]:undefined;
     if(file&&(!ext||file.size>MAX_MEDIA_BYTES||file.size<1)){setProblem("Choose a JPG, PNG, WebP, MP4 or WebM up to 24 MB.");return;}
     const type=file?(file.type.startsWith("video/")?"video":"image"):null;
-    if(kind==="clip"&&type!=="video"){setProblem("A clip needs an MP4 or WebM video.");return;}
+    if(kind==="clip"&&type!=="video"){setProblem("A reel needs an MP4 or WebM video.");return;}
     if(!body&&!file){setProblem("Write something or attach media first.");return;}
-    setBusy(true);let mediaPath:string|null=null;
+    setPhase(file?"upload":"publish");let mediaPath:string|null=null;
     try{
       if(file&&ext){
-        mediaPath=viewer.id+"/"+crypto.randomUUID()+"."+ext;
-        const {error}=await createClient().storage.from(STUDIO_BUCKET).upload(mediaPath,file,{contentType:file.type,upsert:false});
-        if(error)throw Error("Media could not be uploaded. Check your connection and try again.");
+        if(uploaded.current?.file===file) mediaPath=uploaded.current.path;
+        else {
+          mediaPath=viewer.id+"/"+crypto.randomUUID()+"."+ext;
+          const {error}=await createClient().storage.from(STUDIO_BUCKET).upload(mediaPath,file,{contentType:file.type,upsert:false});
+          if(error)throw Error("Media could not be uploaded. Check your connection and try again.");
+          uploaded.current={file,path:mediaPath};
+        }
       }
+      setPhase("publish");
       await studioSend({action:"publish",kind,body,mediaPath,mediaType:type});
-      onSent();
+      onSent(kind);
     }catch(e){setProblem((e as Error).message);}
-    finally{setBusy(false);}
+    finally{setPhase(null);}
   }
   return <dialog className="st-dialog" ref={dialog} aria-labelledby="st-compose-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}}>
     <div className="st-dialog-head"><div><div className="st-eyebrow"><span/> CREATE</div><h2 id="st-compose-title">Share something.</h2></div><button type="button" className="st-icon" onClick={onClose} disabled={busy} aria-label="Close composer"><X size={21}/></button></div>
     <form onSubmit={publish} className="st-create-form">
-      <div className="st-inline" aria-label="Post format">{(["post","moment","clip"] as const).map(x=><button className={"st-button "+(kind===x?"st-primary":"st-subtle")} type="button" aria-pressed={kind===x} onClick={()=>setKind(x)} key={x}>{x[0].toUpperCase()+x.slice(1)}</button>)}</div>
-      <label>Caption<textarea value={caption} onChange={e=>setCaption(e.target.value)} placeholder="What would you like to share?" maxLength={1200} rows={5}/></label>
-      <label className="st-file-input"><ImagePlus size={17}/><span>{file?.name||"Attach image or video"}</span><input type="file" accept={Object.keys(MEDIA).join(",")} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
+      <div className="st-inline" aria-label="Post format">{(["post","moment","clip"] as const).map(x=><button className={"st-button "+(kind===x?"st-primary":"st-subtle")} type="button" aria-pressed={kind===x} disabled={busy} onClick={()=>setKind(x)} key={x}>{x==="clip"?"Reel":x[0].toUpperCase()+x.slice(1)}</button>)}</div>
+      <label>Caption<textarea value={caption} onChange={e=>setCaption(e.target.value)} placeholder="What would you like to share?" maxLength={1200} rows={4} disabled={busy}/></label>
+      {preview&&file&&<div className="st-attachment-preview">
+        {file.type.startsWith("video/")?<video src={preview} controls playsInline preload="metadata" aria-label="Selected video preview"/>:
+        // eslint-disable-next-line @next/next/no-img-element -- blob previews are local, not server-optimized images.
+        <img src={preview} alt="Selected attachment preview"/>}
+        <button type="button" className="st-icon" aria-label="Remove attachment" disabled={busy} onClick={()=>selectFile(null)}><X size={17}/></button>
+      </div>}
+      <label className="st-file-input"><ImagePlus size={17}/><span>{file?.name||(kind==="clip"?"Choose a video":"Attach image or video")}</span><input type="file" ref={fileInput} disabled={busy} accept={kind==="clip"?"video/mp4,video/webm":Object.keys(MEDIA).join(",")} onChange={e=>{const next=e.target.files?.[0];if(next)selectFile(next);}}/></label>
+      <small className="st-attachment-hint">{kind==="clip"?"MP4 or WebM · up to 24 MB · vertical video recommended":"Photos and videos · up to 24 MB"}</small>
       {problem&&<p className="st-notice" role="alert">{problem}</p>}
-      <button className="st-button st-primary" disabled={busy}>{busy?"Publishing…":"Publish"}</button>
+      {busy&&<p className="st-attachment-hint" role="status">{phase==="upload"?"Uploading your media…":"Publishing to AVENZO…"}</p>}
+      <button className="st-button st-primary" disabled={busy}>{busy?(phase==="upload"?"Uploading…":"Publishing…"):"Publish"}</button>
     </form>
   </dialog>;
 }
