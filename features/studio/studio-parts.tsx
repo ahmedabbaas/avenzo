@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Bookmark, Camera, Heart, ImagePlus, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Bookmark, Camera, Heart, ImagePlus, Link2, MessageCircle, Send, Trash2, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createClient } from "../../lib/supabase/client";
 import { SUPABASE_URL } from "../../lib/supabase/config";
+import { useRuntimePreferences } from "../settings/lib/runtime-preferences";
 import { MAX_MEDIA_BYTES, MEDIA, STUDIO_BUCKET } from "./contract";
 import type { Card, Comment, Post, PostKind, Snapshot } from "./contract";
 
@@ -46,12 +47,39 @@ export function Avatar({person,compact=false}:{person?:Card|null;compact?:boolea
 export function Empty({icon:Icon,title,text,children}:{icon:LucideIcon;title:string;text:string;children?:ReactNode}){
   return <section className="st-empty"><span><Icon size={24} aria-hidden="true"/></span><h2>{title}</h2><p>{text}</p>{children}</section>;
 }
-export function FeedCard({post,own,onChanged}:{post:Post;own:boolean;onChanged:()=>void}){
+function StudioVideo({src,active}:{src:string;active:boolean}){
+  const video=useRef<HTMLVideoElement>(null);
+  const {media_autoplay_videos,data_saving_mode,use_less_mobile_data}=useRuntimePreferences();
+  useEffect(()=>{
+    const element=video.current;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    if(!element||!active||!media_autoplay_videos||data_saving_mode||use_less_mobile_data||reduced.matches||!window.IntersectionObserver)return;
+    let inView=false;
+    const playback=()=>{
+      if(inView&&!document.hidden&&!reduced.matches){element.muted=true;void element.play().catch(()=>undefined);}
+      else element.pause();
+    };
+    const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;playback();},{threshold:0.64});
+    observer.observe(element);
+    document.addEventListener("visibilitychange",playback);
+    return()=>{observer.disconnect();document.removeEventListener("visibilitychange",playback);element.pause();};
+  },[src,active,media_autoplay_videos,data_saving_mode,use_less_mobile_data]);
+  return <video ref={video} className="st-post-media" src={src} controls preload={data_saving_mode?"none":"metadata"} playsInline aria-label="AVENZO post video"/>;
+}
+export function FeedCard({post,own,clipView=false,onChanged}:{post:Post;own:boolean;clipView?:boolean;onChanged:()=>void}){
   const [comments,setComments]=useState<Comment[]|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [comment,setComment]=useState("");
   const [warning,setWarning]=useState("");
+  const [copied,setCopied]=useState(false);
+  async function copyLink(){
+    try{
+      const url=new URL("/home?post="+post.id,window.location.origin);
+      await navigator.clipboard.writeText(url.href);
+      setCopied(true);
+    }catch{setWarning("Could not copy the link. Open the post to copy its address.");}
+  }
   async function run(action:string,extra:object={}){
     if(busy)return false;
     setBusy(true);setWarning("");
@@ -64,7 +92,7 @@ export function FeedCard({post,own,onChanged}:{post:Post;own:boolean;onChanged:(
     catch(e){setWarning((e as Error).message);}
   }
   const media=storageUrl(post.media_url);
-  return <article className="st-post">
+  return <article className={"st-post"+(clipView?" st-clip-card":"")}>
     <header className="st-post-head">
       <Link href={"/home?view=profile&person="+post.author_id}><Avatar person={post.author}/><span><strong>{display(post.author)}</strong><small suppressHydrationWarning>{post.author?"@"+post.author.username+" · ":""}{relativeTime(post.created_at)}</small></span></Link>
       {post.kind!=="post"&&<span className="st-chip">{post.kind==="clip"?"Clip":"Moment"}</span>}
@@ -72,12 +100,13 @@ export function FeedCard({post,own,onChanged}:{post:Post;own:boolean;onChanged:(
     </header>
     {post.body&&<p className="st-post-copy">{post.body}</p>}
     {media&&(post.media_type==="video"?
-      <video className="st-post-media" src={media} controls preload="metadata" playsInline aria-label="AVENZO post video"/>:
+      <StudioVideo src={media} active={clipView}/>:
       // eslint-disable-next-line @next/next/no-img-element -- signed private URLs must not be cached by the Next image service.
       <img className="st-post-media" src={media} alt="Image attached to this post" loading="lazy" decoding="async"/>)}
     <footer className="st-post-actions">
       <button aria-label={post.liked?"Unlike":"Like"} aria-pressed={post.liked} className="st-icon st-likes" disabled={busy} onClick={()=>run("like",{enabled:!post.liked})}><Heart size={19}/><span>{post.likeCount}</span></button>
       <button className="st-icon" aria-expanded={open} aria-label="Comments" onClick={()=>{setOpen(!open); if(!open)void commentsNow();}}><MessageCircle size={18}/><span>{post.commentCount}</span></button>
+      <button type="button" className="st-icon" aria-label="Copy post link" title={copied?"Copied":"Copy link"} onClick={copyLink}><Link2 size={18}/><span className="st-action-label" role="status">{copied?"Copied":""}</span></button>
       <button className="st-icon st-save" aria-label={post.saved?"Remove from saved":"Save post"} aria-pressed={post.saved} disabled={busy} onClick={()=>run("save",{enabled:!post.saved})}><Bookmark size={18}/></button>
     </footer>
     {warning&&<p className="st-notice" role="alert">{warning}</p>}
