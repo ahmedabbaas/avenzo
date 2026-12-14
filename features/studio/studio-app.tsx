@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import { isStudioView, studioUuid } from "./contract";
 import type { Person, PostKind, Snapshot, StudioView } from "./contract";
-import { Avatar, Composer, Empty, FeedCard, StudioMessages, studioGet, studioSend, useRefresh } from "./studio-parts";
+import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
+import StudioInbox from "./studio-inbox";
 
 const nav = [
   {id:"home",label:"Home",icon:Home},{id:"discover",label:"Discover",icon:Compass},
@@ -36,8 +37,9 @@ export default function StudioApp() {
   const rawPerson=params.get("person"); const person=studioUuid(rawPerson)?rawPerson:undefined;
   const rawPost=params.get("post"); const post=studioUuid(rawPost)?rawPost:undefined;
   const search=params.get("q")??""; const feed=params.get("feed")==="following"?"following":"discover";
+  const inboxView=view==="messages"&&!post;
   const req=new URLSearchParams({view});
-  if(person)req.set("person",person);
+  if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
   if(search)req.set("q",search);
   if(view==="home")req.set("feed",feed);
@@ -98,7 +100,7 @@ export default function StudioApp() {
     </article>
   );
   return (
-    <div className="studio-web">
+    <div className={"studio-web"+(inboxView?" st-im-page":"")}>
       <header className="st-bar">
         <Link className="st-brand" href="/home" aria-label="AVENZO Home"><Image src="/avenzo-logo-premium.png" width={45} height={45} alt="" priority/><b>AVENZO<span>.</span></b></Link>
         <form className="st-search" action={searchPeople} role="search" key={search}>
@@ -118,10 +120,10 @@ export default function StudioApp() {
           <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
         <main className="st-main" aria-label={title}>
-          <div className="st-heading">
+          {!inboxView&&<div className="st-heading">
             <div><h1>{title}</h1>{(view!=="home"||post)&&<p>{post?"A post shared on AVENZO.":descriptions[view]}</p>}</div>
             {post?<Link className="st-button st-subtle" href="/home"><ArrowLeft size={15}/> Feed</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
-          </div>
+          </div>}
           {notice&&<p className="st-notice" role="alert">{notice}</p>}
           {view==="home"&&!post&&<>
             <nav className="st-feed-nav" aria-label="Feed type">
@@ -137,10 +139,10 @@ export default function StudioApp() {
             {data?.moments?.length ? <section className="st-moment-shelf" aria-label="Recent moments"><header><h2>Moments</h2><Link href={studioLink("moments")}>View all <ArrowRight size={14}/></Link></header><div className="st-moments">{data.moments.map(m=><Link className="st-moment" key={m.id} href={"/home?post="+m.id}><Avatar person={m.author}/><span>{m.author?.display_name||m.author?.username||"Moment"}</span></Link>)}</div></section>:null}
 
           </>}
-          {error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
+          {inboxView?<StudioInbox data={data} error={error} person={person} onChanged={onChanged}/>
+           :error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
            :!data?<div className="st-loading" role="status"><span/>Loading {title.toLowerCase()}…</div>
            :view==="discover"&&!post ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
-           :view==="messages"&&!post ? <StudioMessages key={person??"list"} data={data} person={person} onChanged={onChanged}/>
            :view==="activity"&&!post ? <div className="st-stack">
               {!(data.activity?.length||data.follows?.length)&&<Empty icon={Bell} title="You're all caught up" text="Likes and follow requests will appear here."/>}
               {data.follows?.filter(f=>participant(f.follower_id)).map(f=>{const p=participant(f.follower_id)!;return <article className="st-person" key={p.id}><Link href={studioLink("profile",p.id)}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>{f.approved?"followed you":"requested to follow you"}</small></span></Link>{!f.approved&&<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act("acceptFollow",p.id)}>Accept</button><button className="st-button st-subtle" disabled={writing} onClick={()=>act("declineFollow",p.id)}>Decline</button></div>}</article>;})}
