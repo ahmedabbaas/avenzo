@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useCallback, useEffect, useMemo, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,8 +50,12 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const runtime = useRuntimePreferences();
-  const [profile, setProfile] = useState<Profile | null>(initialProfile ?? null);
-  const [profileLoading, setProfileLoading] = useState(!initialProfile);
+  const [loadedProfile, setProfile] = useState<Profile | null>(null);
+  const [waitingForProfile, setProfileLoading] = useState(true);
+  const profile = initialProfile ?? loadedProfile;
+  const memberId = profile?.id;
+  const profileLoading = !initialProfile && waitingForProfile;
+  const feedRequest = useRef(0);
   const [profileLoadError, setProfileLoadError] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
@@ -65,11 +69,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   const [storyViewer, setStoryViewer] = useState<Story | null>(null);
 
   useEffect(() => {
-    if (initialProfile) {
-      setProfile(initialProfile);
-      setProfileLoading(false);
-      return;
-    }
+    if (initialProfile) return;
     let active = true;
     async function loadCurrentProfile() {
       const { data: { user } } = await supabase.auth.getUser();
@@ -108,27 +108,35 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
   );
   const storyPosition = storyViewer ? Math.max(0, storySequence.findIndex((item) => item.id === storyViewer.id)) : 0;
 
-  const loadFeed = useCallback(async (mode = feedMode) => {
-    if (!profile?.id) return;
+  const loadFeed = useCallback(async (mode: "discover" | "following", signal?:AbortSignal) => {
+    if (!memberId) return;
+    const request = ++feedRequest.current;
     setLoading(true);
     setError("");
     try {
       const page = mode === "following"
-        ? await fetchFeedPostsPage(supabase, profile.id, null, 36)
-        : await fetchExplorePostsPage(supabase, profile.id, null, 36);
-      setPosts(page.posts);
+        ? await fetchFeedPostsPage(supabase, memberId, null, 36)
+        : await fetchExplorePostsPage(supabase, memberId, null, 36);
+      if (!signal?.aborted && request === feedRequest.current) setPosts(page.posts);
     } catch {
-      // The social tables were intentionally removed; show the honest empty state instead of a broken-feed alert.
-      setPosts([]);
-      setError("");
+      if (!signal?.aborted && request === feedRequest.current) {
+        setPosts([]);
+        setError("The feed could not load. Try again.");
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted && request === feedRequest.current) setLoading(false);
     }
-  }, [feedMode, profile?.id, supabase]);
+  }, [memberId, supabase]);
 
   useEffect(() => {
-    if (profile?.id) void loadFeed(feedMode);
-  }, [profile?.id, feedMode, loadFeed]);
+    if (!memberId) return;
+    const capture = new AbortController();
+    const timer = window.setTimeout(() => { void loadFeed(feedMode, capture.signal); }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      capture.abort();
+    };
+  }, [memberId, feedMode, loadFeed]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -336,7 +344,7 @@ function HomeReferenceInner({ initialProfile }: { initialProfile?: Profile }) {
           </section>
 
           {notice && <div className="ar-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice("")}>Dismiss</button></div>}
-          {error && <div className="ar-error" role="alert"><span>{error}</span><button type="button" onClick={() => void loadFeed()}>Retry</button></div>}
+          {error && <div className="ar-error" role="alert"><span>{error}</span><button type="button" onClick={() => void loadFeed(feedMode)}>Retry</button></div>}
           {loading ? (
             <div className="ar-feed-grid" aria-label="Loading feed">{[0,1,2].map((item) => <div className="ar-skeleton" key={item}><i /><b /><span /><div /></div>)}</div>
           ) : posts.length === 0 ? (

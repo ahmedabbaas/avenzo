@@ -156,7 +156,9 @@ export default function AdminBrandingForm({ initialBrand }: { initialBrand: Bran
       </div>
       <div className="avz-brand-preview" style={{ ["--preview-accent" as string]: form.accent_color }}>
         <div className="avz-brand-preview-logo">
-          {form.logo_url ? <img src={form.logo_url} alt="Logo preview" /> : <span>{form.app_name.slice(0, 1)}</span>}
+          {form.logo_url ?
+          // eslint-disable-next-line @next/next/no-img-element -- Preview the typed URL directly without proxying it through the server.
+          <img src={form.logo_url} alt="Logo preview" /> : <span>{form.app_name.slice(0, 1)}</span>}
         </div>
         <div className="avz-brand-preview-copy">
           <b>{form.app_name || "App name"}</b>

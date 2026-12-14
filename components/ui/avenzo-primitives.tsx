@@ -9,7 +9,10 @@ export function Reveal({ children, className = "", delay = 0, once = true }: { c
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(frame);
+    }
     const node = ref.current;
     if (!node) return;
     const observer = new IntersectionObserver((entries) => {
@@ -66,7 +69,9 @@ export function Card({ className = "", children, ...props }: React.HTMLAttribute
 
 export function Avatar({ src, alt = "Avatar", size = 44, ring = true, initials, className = "" }: { src?: string | null; alt?: string; size?: number; ring?: boolean; initials?: string; className?: string }) {
   return <span className={`avz-avatar ${ring ? "avz-avatar--ring" : ""} ${className}`} style={{ width: size, height: size }} aria-label={alt}>
-    <span className="avz-avatar__inner">{src ? <img src={src} alt={alt} loading="lazy" /> : <span aria-hidden="true" style={{ fontSize: Math.max(12, size * .34), fontWeight: 700 }}>{initials || "A"}</span>}</span>
+    <span className="avz-avatar__inner">{src ?
+      // eslint-disable-next-line @next/next/no-img-element -- User avatars can use temporary or signed URLs.
+      <img src={src} alt={alt} width={size} height={size} loading="lazy" /> : <span aria-hidden="true" style={{ fontSize: Math.max(12, size * .34), fontWeight: 700 }}>{initials || "A"}</span>}</span>
   </span>;
 }
 

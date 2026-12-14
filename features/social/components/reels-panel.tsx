@@ -184,7 +184,9 @@ export default function ReelsPanel({
   }, [supabase, currentUser.id, reels.length, reelsHasMore]);
 
   useEffect(() => {
-    if (activeIndex >= displayedReels.length - 3 && reelsHasMore) void loadMoreReels();
+    if (activeIndex < displayedReels.length - 3 || !reelsHasMore) return;
+    const timer = window.setTimeout(() => { void loadMoreReels(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [activeIndex, displayedReels.length, reelsHasMore, loadMoreReels]);
 
   useEffect(() => {
@@ -504,7 +506,7 @@ export default function ReelsPanel({
     event: React.PointerEvent<HTMLVideoElement>
   ) {
     if (index !== activeIndex || (event.pointerType === "mouse" && event.button !== 0)) return;
-    const now = Date.now();
+    const now = event.timeStamp;
     const prior = lastVideoTapRef.current;
     const dx = prior ? event.clientX - prior.x : 0;
     const dy = prior ? event.clientY - prior.y : 0;

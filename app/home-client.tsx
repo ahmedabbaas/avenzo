@@ -117,6 +117,7 @@ export default function HomeClient({
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const [brandName, setBrandName] = useState("AVENZO");
   useEffect(() => {
     void supabase
       .from("brand_config")
@@ -131,7 +132,6 @@ export default function HomeClient({
   const t = useUiTranslation();
 
   const [profile, setProfile] = useState(initialProfile);
-  const [brandName, setBrandName] = useState("AVENZO");
   const [screen, setScreen] = useState<Screen>(initialScreen || "home");
   const [homeFeedMode, setHomeFeedMode] =
     useState<"following" | "for-you">("for-you");

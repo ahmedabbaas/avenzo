@@ -159,6 +159,7 @@ export default function Icon({ name, size = 19 }: { name: PackedIconName; size?:
   const packedIcon = PACKED_ICONS[name];
   if (packedIcon) {
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- Icons are pre-sized local assets, not user media.
       <img
         className="avenzo-icon avenzo-icon-asset"
         src={"/icons/avenzo/" + packedIcon}

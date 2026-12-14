@@ -57,7 +57,11 @@ const adImport = 'import "./avenzo-ad-theme.css";';
 requireText(layout, designImport, "Root layout");
 requireText(layout, premiumImport, "Root layout");
 requireText(layout, adImport, "Root layout");
-requireText(layout, "Plus_Jakarta_Sans", "Premium typography");
+// The desktop release intentionally uses system typography so builds do not
+// fetch fonts from a third-party service.
+requireText(globals, "--font-avenzo-ui:", "Application typography token");
+requireText(globals, '"Segoe UI", system-ui, sans-serif', "Offline-safe typography stack");
+forbidText(layout, "next/font/google", "Root layout");
 requireText(layout, "/avenzo-logo-premium.png", "Premium brand mark");
 
 if (layout.indexOf(designImport) < layout.indexOf(adImport)) {

@@ -2,7 +2,7 @@
 
 import type { ReactNode, CSSProperties } from "react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "../../../lib/supabase/client";
 import AvatarImage from "./avatar-image";
 import Icon from "./icon";
@@ -14,7 +14,10 @@ function useAnimatedStat(value: number) {
   const [count, setCount] = useState(0);
   useEffect(() => {
     const target = Math.max(0, Number(value) || 0);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(target); return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const frame = requestAnimationFrame(() => setCount(target));
+      return () => cancelAnimationFrame(frame);
+    }
     let frame = 0;
     const started = performance.now();
     const duration = 850;
@@ -46,8 +49,9 @@ export default function ProfileHeader({
 }) {
   const website = normalizeProfileWebsite(profile.website);
   const headerRef = useRef<HTMLElement>(null);
-  const [theme, setTheme] = useState<ThemeColors>(resolveProfileTheme(profile.theme_colors));
-  const themeStyle = {
+  const [extracted, setExtracted] = useState<{avatar:string; colors:ThemeColors} | null>(null);
+  const theme = useMemo(() => resolveProfileTheme(profile.theme_colors ?? (extracted?.avatar === avatar ? extracted.colors : null)), [profile.theme_colors, avatar, extracted]);
+  const themeStyle = useMemo(() => ({
     "--theme-primary": theme.primary,
     "--theme-dark": theme.dark,
     "--theme-light": theme.light,
@@ -55,14 +59,14 @@ export default function ProfileHeader({
     "--theme-background": theme.background,
     "--theme-bg": theme.background,
     "--theme-text": theme.text,
-  } as CSSProperties;
+  }) as CSSProperties, [theme]);
 
   useEffect(() => {
-    if (profile.theme_colors) { setTheme(resolveProfileTheme(profile.theme_colors)); return; }
+    if (profile.theme_colors) return;
     let active = true;
     void extractThemeFromImage(avatar).then(async colors => {
       if (!active) return;
-      setTheme(colors);
+      setExtracted({avatar, colors});
       if (themeOwner && profileId) {
         const client = createClient();
         await client.from("profiles").update({ theme_colors: { ...colors, mode: "auto", auto: colors } }).eq("id", profileId);
@@ -76,7 +80,7 @@ export default function ProfileHeader({
     if (!root) return;
     Object.entries(themeStyle).forEach(([key, value]) => root.style.setProperty(key, String(value)));
     return () => { Object.keys(themeStyle).forEach(key => root.style.removeProperty(key)); };
-  }, [theme.primary, theme.dark, theme.light, theme.glow, theme.background, theme.text]);
+  }, [themeStyle]);
 
   const posts = useAnimatedStat(stats.posts);
   const followers = useAnimatedStat(stats.followers);

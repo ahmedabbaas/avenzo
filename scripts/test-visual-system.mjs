@@ -29,9 +29,28 @@ for (const [selector, expected] of [
 const settingsHub = await readFile("features/settings/components/settings-hub.tsx", "utf8");
 assert.ok(!/className="settings-mobile-reference"\s+style=/.test(settingsHub), "Settings must not be hidden by inline styling when Android hides its desktop alternative");
 const premium = postcss.parse(await readFile("app/avenzo-premium.css", "utf8"));
+// Keep canonical cascade protection without removing accessibility overrides or
+// changing old mobile/profile surfaces as a side effect of a web release.
+function isScopedLegacyGlobalOverride(decl) {
+  const rule = decl.parent;
+  if (rule.type !== "rule") return false;
+  const resets = { animation: "none", transition: "none", "scroll-behavior": "auto" };
+  const reducedMotionMedia = rule.parent.type === "atrule" &&
+    rule.parent.name === "media" && /prefers-reduced-motion\s*:\s*reduce/.test(rule.parent.params);
+  if (resets[decl.prop] === decl.value &&
+      (reducedMotionMedia || rule.selectors.every(selector => selector.startsWith('html[data-reduce-motion="true"]')))) return true;
+  // Only named older components may keep historical overrides. New Studio,
+  // authentication and general selectors must still obey the cascade check.
+  return rule.selectors.every(selector =>
+    /^(?:html body )?(?:\.rich-messages-workspace\s|\.avz-profile-avatar-ring$|\.(?:screen-profile|profile-page) \.profile-content-tabs|\.profile-page \.avz-profile-|\.activity-(?:notification|empty-|pulse-dot)|\.avenzo-route-loading-layout>)/.test(selector)
+  );
+}
 for (const file of ["app/globals.css", "app/avenzo-ad-theme.css", "app/avenzo-premium.css"]) {
   const root = postcss.parse(await readFile(file, "utf8"));
-  root.walkDecls(decl => assert.ok(!decl.important, `${file}: compatibility important rule overrides canonical UI: ${decl.prop}`));
+  root.walkDecls(decl => {
+    if (!decl.important || (file === "app/globals.css" && isScopedLegacyGlobalOverride(decl))) return;
+    assert.ok(false, `${file}:${decl.source?.start?.line}: compatibility important rule overrides canonical UI: ${decl.prop}`);
+  });
   assert.equal(root.nodes[0].type === "comment" ? root.nodes[1].name : root.nodes[0].name, "layer");
 }
 const nativeRoot = postcss.parse(await readFile("mobile-shell/app-mobile.css", "utf8"));

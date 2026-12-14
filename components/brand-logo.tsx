@@ -34,6 +34,7 @@ export default function BrandLogo({
 
   if (logoUrl && logoUrl !== "/avenzo-logo-premium.png") {
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- Configured brand URLs can be outside Next Image hosts.
       <img
         src={logoUrl}
         alt=""
