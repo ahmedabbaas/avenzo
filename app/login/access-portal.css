@@ -1,85 +1,134 @@
-/* The Avenzo portal is intentionally dark; the rest of the app keeps its theme. */
-html:has(.studio-access-portal) { color-scheme:dark; background:#0c0d10; }
+/* Amber entrance card. Scoped to sign in and sign up; recovery keeps its layout. */
+html:has(.studio-access-portal) { color-scheme: dark; background: #15111d; }
 .studio-access.studio-access-portal {
-  --ac-bg:#0c0d10; --ac-card:#191b20; --ac-soft:#0e1014; --ac-line:#40444e;
-  --ac-ink:#f5f6f8; --ac-muted:#b8beca; --ac-focus:#a3c8f9;
-  --ac-button:#f3f4f7; --ac-button-ink:#14161a; --ac-alert:#ffc0c6; --ac-alert-bg:#35252d;
-  min-height:100svh; color-scheme:dark; grid-template-rows:1fr auto; gap:7px;
-  padding:max(18px,env(safe-area-inset-top)) clamp(13px,4vw,28px) max(10px,env(safe-area-inset-bottom));
-  background:
-    radial-gradient(ellipse at 50% 45%,#20232c80,transparent 68%),
-    linear-gradient(#ffffff08 1px,transparent 1px) 50% 50% / 104px 104px,
-    linear-gradient(90deg,#ffffff08 1px,transparent 1px) 50% 50% / 104px 104px,
-    var(--ac-bg);
+  --ac-bg: #15111d; --ac-card: #251923; --ac-soft: #26191e; --ac-line: #664350;
+  --ac-ink: #fff6ef; --ac-muted: #d3bdc4; --ac-focus: #ffd49d;
+  --ac-button: #ffac38; --ac-button-ink: #22130b; --ac-alert: #ffc4cc; --ac-alert-bg: #451e2a;
+  --ac-rose: #fb778f; --ac-green: #8cf0ad;
+  color-scheme: dark; min-height: 100svh; border-radius: 0 !important; grid-template-rows: 1fr auto; gap: 4px;
+  padding: max(24px, env(safe-area-inset-top)) clamp(14px, 4vw, 30px) max(10px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse 550px 360px at 50% 26%, #4b232833, transparent 90%), var(--ac-bg);
 }
 .studio-access.studio-access-portal .studio-access-stage {
-  width:100%; min-height:0; grid-template-columns:minmax(0,1fr); gap:0; animation:none;
+  width: 100%; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 0;
 }
-.studio-access.studio-access-portal .studio-access-side { width:min(100%,424px); max-width:none; margin:0 auto; }
+.studio-access.studio-access-portal .studio-access-side {
+  width: min(100%, 462px); max-width: none; margin: 0 auto;
+}
 .studio-access.studio-access-portal .studio-access-form-wrap {
-  position:relative; padding:clamp(18px,5vw,29px); border:1px solid #343841; border-radius:21px;
-  background:linear-gradient(155deg,#1e2026,var(--ac-card) 70%);
-  box-shadow:0 30px 90px #0008,inset 0 1px #ffffff0d;
+  position: relative; isolation: isolate; padding: clamp(18px, 5vw, 30px);
+  border: 1px solid #fbb78430; border-top-color: #ffc47460; border-radius: 25px;
+  background: linear-gradient(170deg, #623519 0%, #382126 38%, #201927 88%);
+  box-shadow: 0 22px 44px #08060d99, 0 -16px 52px -12px #ff8a29a1, inset 0 1px #fff1;
 }
+.access-portal-header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; margin-bottom: 22px; }
 .studio-access.studio-access-portal .studio-access-logo {
-  width:43px; height:43px; margin:0 0 15px; border-radius:11px; object-fit:contain;
+  width: 54px; height: 54px; margin: 0; border-radius: 14px; padding: 7px; object-fit: contain;
+  background: linear-gradient(#ffc263, #ff9f2b); border: 1px solid #ffd49499;
+  box-shadow: 0 8px 20px #ff8b2849;
 }
-.access-portal-modes {
-  position:absolute; inset-block-start:clamp(18px,5vw,29px); inset-inline-end:clamp(18px,5vw,29px);
-  display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--ac-line);
-  border-radius:10px; background:var(--ac-soft);
-}
-.access-portal-modes a {
-  padding:8px 10px; border-radius:7px; color:var(--ac-muted); text-decoration:none; font-size:13px;
-}
-.access-portal-modes a[aria-current] { background:#30333c; color:var(--ac-ink); font-weight:700; }
-.studio-access.studio-access-portal .studio-access-heading { text-align:left; margin:0 0 17px; }
-.avenzo-next .studio-access.studio-access-portal :is(.studio-access-heading h1,.auth-label,.access-puzzle h2) {
-  color:var(--ac-ink)!important;
-}
+.studio-access.studio-access-portal .studio-access-heading { text-align: left; margin: 0; }
+.avenzo-next .studio-access.studio-access-portal :is(.studio-access-heading h1, .auth-label) { color: var(--ac-ink) !important; }
 .studio-access.studio-access-portal .studio-access-heading h1 {
-  font-size:clamp(23px,5vw,29px); line-height:1.12; letter-spacing:-.045em;
+  font-size: clamp(20px, 5vw, 24px); font-weight: 720; line-height: 1.12; letter-spacing: -.025em;
 }
+.studio-access.studio-access-portal .studio-access-heading p { margin: 5px 0 0; line-height: 1.35; }
 .studio-access.studio-access-portal .studio-access-signup {
-  margin:7px 0 0; padding:0; border:0; text-align:left; font-size:13px;
+  margin: 17px 0 0; padding: 0; border: 0; text-align: center; font-size: 14px;
 }
-.studio-access.studio-access-portal :is(.studio-access-form,.studio-access-fields) { gap:11px; }
-.avenzo-next .studio-access.studio-access-portal :is(.studio-access-field input,.password-control) {
-  min-height:44px; background:var(--ac-soft)!important; border:1px solid var(--ac-line)!important; border-radius:9px!important;
+.studio-access.studio-access-portal :is(.studio-access-form, .studio-access-fields) { gap: 15px; }
+.studio-access.studio-access-portal :is(.studio-access-field, .password-wrap, .studio-access-field-note, .studio-access-status) { gap: 7px; text-align: start; }
+.avenzo-next .studio-access.studio-access-portal :is(.studio-access-field > span, .auth-label) { font-size: 14px; font-weight: 550; text-align: start; }
+.avenzo-next .studio-access.studio-access-portal :is(.studio-access-field input, .password-control) {
+  min-height: 49px; background: var(--ac-soft) !important; border: 1px solid var(--ac-line) !important;
+  border-radius: 11px !important; font-size: 16px; padding-inline: 14px;
 }
+.avenzo-next .studio-access.studio-access-portal .studio-access-username input { padding-left: 30px; }
+.avenzo-next .studio-access.studio-access-portal .password-control { padding: 0; }
 .avenzo-next .studio-access.studio-access-portal .password-control input {
-  min-height:42px; border:0!important; background:none!important;
+  min-height: 47px; border: 0 !important; background: none !important; padding-inline: 14px;
 }
-.avenzo-next .studio-access.studio-access-portal .password-control button { color:var(--ac-muted)!important; }
-.studio-access.studio-access-portal .studio-access-options a { padding-block:7px; }
+.avenzo-next .studio-access.studio-access-portal .password-control button { color: var(--ac-muted) !important; flex-basis: 48px; }
+.studio-access.studio-access-portal .studio-access-options a { padding-block: 7px; }
 .studio-access.studio-access-portal .studio-access-submit {
-  min-height:45px; margin-top:2px; background:var(--ac-button); color:var(--ac-button-ink)!important;
-  border-radius:9px; border:1px solid #fff2;
+  min-height: 52px; margin-top: 2px; background: linear-gradient(#ffc263, #ffa025);
+  color: var(--ac-button-ink) !important; border: 1px solid #ffdba49c; border-radius: 12px;
+  font-size: 16px; font-weight: 720;
+  box-shadow: 0 8px 18px -7px #ff8a24b8, inset 0 1px #ffedc486;
 }
-.studio-access.studio-access-portal .studio-access-footer a { color:var(--ac-muted); }
-.access-puzzle {
-  width:min(390px,calc(100% - 28px)); max-height:calc(100dvh - 24px); padding:clamp(17px,5vw,25px);
-  border:1px solid var(--ac-line); border-radius:18px; background:var(--ac-card); color:var(--ac-ink);
-  color-scheme:dark; box-shadow:0 18px 64px #000a;
+.studio-access.studio-access-portal .studio-access-footer a { color: var(--ac-muted); }
+
+.access-password-wrap { position: relative; --edge: var(--ac-line); }
+.access-password-wrap:has([data-motion="weak"], [data-motion="rejected"]) { --edge: var(--ac-rose); }
+.access-password-wrap:has([data-motion="ready"]) { --edge: var(--ac-green); }
+.avenzo-next .studio-access.studio-access-portal .access-password-wrap .password-control { border-color: var(--edge) !important; }
+.avenzo-next .studio-access.studio-access-portal .access-password-wrap:has([data-motion]:not([data-motion="idle"])) .password-control {
+  border-bottom-color: transparent !important; border-end-start-radius: 4px !important; border-end-end-radius: 4px !important;
 }
-.access-puzzle::backdrop { background:#08090ccc; }
-.access-puzzle-kicker { color:var(--ac-muted); font-size:11px; font-weight:700; letter-spacing:.12em; }
-.access-puzzle h2 { margin:7px 0 0; font-size:25px; letter-spacing:-.04em; }
-.access-puzzle header p,.access-puzzle-status { margin:6px 0 12px; color:var(--ac-muted); font-size:13px; line-height:1.45; }
-.access-puzzle-target {
-  display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; border-radius:9px;
-  border:1px solid var(--ac-line); background:var(--ac-soft); font-size:14px; font-weight:700;
+.access-password-motion {
+  height: 37px; position: relative; margin-top: -9px; pointer-events: none; color: var(--edge);
 }
-.access-puzzle-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
-.access-puzzle-grid button {
-  display:grid; place-items:center; min-height:48px; border-radius:9px;
-  border:1px solid var(--ac-line); background:var(--ac-soft); color:var(--ac-ink); cursor:pointer;
+.access-password-motion[data-motion="idle"] { visibility: hidden; height: 7px; }
+.access-password-motion > svg:first-child { display: block; position: absolute; width: 100%; height: 44px; overflow: visible; top: -10px; }
+.access-password-edge { fill: none; stroke: currentColor; stroke-width: 1.6; transition: d .25s ease, color .2s; }
+.access-password-particles { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: 4px; }
+.access-password-dot {
+  position: absolute; top: var(--dot-y); left: var(--dot-x); width: 7px; height: 7px; border-radius: 50%;
+  background: #fff6f3; box-shadow: 0 0 9px #ffc8cc80; transform: translate(-50%, -100%);
+  transition: top .24s ease;
 }
-.access-puzzle-grid button:is(:hover,[aria-pressed="true"]) { background:#30333c; }
-.access-puzzle-grid button[data-match="true"] { border-color:#a5ceb4; color:#c6ead3; }
-.access-puzzle-status { min-height:19px; }
-.access-puzzle-actions { display:flex; justify-content:space-between; gap:8px; margin-top:7px; }
-.access-puzzle-actions button {
-  min-height:42px; padding:3px 2px; border:0; background:none; color:var(--ac-muted);
-  text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+.access-password-check {
+  position: absolute; width: 19px; height: 19px; inset: -1px auto auto calc(50% - 9px);
+  border-radius: 50%; background: #25352d; box-shadow: 0 0 15px #75f3a362;
+}
+.access-password-hint { margin: -3px 0 0; color: var(--ac-muted); font-size: 12px; line-height: 1.45; }
+.access-password-hint[data-ready="true"] { color: var(--ac-green); }
+.access-password-motion[data-motion="ready"] .access-password-dot { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .access-password-motion[data-motion="weak"] .access-password-dot,
+  .access-password-motion[data-motion="typing"] .access-password-dot { animation: access-dot-drop .3s ease-out both; }
+  .access-password-motion[data-motion="rejected"] .access-password-dot {
+    animation: access-dot-roll .9s cubic-bezier(.3,.05,.62,1) var(--dot-delay) both;
+  }
+  .access-password-motion[data-motion="ready"] .access-password-dot {
+    animation: access-dot-fold .41s ease-in-out var(--dot-delay) both;
+  }
+  .studio-access-form:has([data-motion="rejected"]) .studio-access-submit {
+    animation: access-button-impact .24s ease-out .65s both;
+  }
+  .access-password-check { animation: access-check-in .26s cubic-bezier(.2,.7,.4,1.4) .57s both; }
+}
+@keyframes access-dot-drop {
+  0% { opacity: 0; transform: translate(-50%, -200%); }
+  70% { transform: translate(-50%,-124%); }
+}
+@keyframes access-dot-roll {
+  0% { transform: translate(-50%,-100%); }
+  9% { transform: translate(-80%,-105%); }
+  17% { transform: translate(-30%,-110%); }
+  29% { left: calc(var(--dot-x) + 9%); top: calc(var(--dot-y) + 4px); }
+  57% { left: 98%; top: 29px; }
+  73% { left: 90%; top: 13px; }
+  92% { left: 78%; top: 38px; opacity: 1; }
+  100% { left: 72%; top: 48px; opacity: 0; }
+}
+@keyframes access-dot-fold {
+  0% { opacity: 1; transform: translate(-50%, -100%); }
+  38% { opacity: 1; transform: translate(-50%, -265%); }
+  100% { left: 50%; top: 9px; opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+}
+@keyframes access-button-impact {
+  48% { transform: translateY(2px) scale(.99); filter: brightness(1.08); }
+}
+@keyframes access-check-in {
+  0% { opacity: 0; transform: scale(.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-password-edge, .access-password-dot { transition: none; }
+}
+@media (max-width: 520px) {
+  .access-portal-header { gap: 12px; margin-bottom: 18px; }
+  .studio-access.studio-access-portal .studio-access-logo { width: 46px; height: 46px; border-radius: 11px; }
+  .studio-access.studio-access-portal :is(.studio-access-form, .studio-access-fields) { gap: 12px; }
 }

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PasswordField from "../_components/password-field";
 import StudioAccessShell from "../_components/studio-access-shell";
-import AccessPuzzle from "../_components/access-puzzle";
 import TurnstileWidget, {readTurnstileToken, resetTurnstile} from "../_components/turnstile-widget";
 import {
   DISPLAY_NAME_MAX_LENGTH, USERNAME_PATTERN, isValidDisplayName, isValidEmail,
@@ -28,9 +27,9 @@ export default function SignupPage() {
   const [version,recheck]=useState(0);
   const [fields,setFields]=useState<Partial<Record<Field,string>>>({});
   const [problem,setProblem]=useState("");
+  const [passwordAttempt,setPasswordAttempt]=useState(0);
   const [busy,setBusy]=useState(false);
   const [verifyEmail,setVerifyEmail]=useState("");
-  const [showPuzzle,setShowPuzzle]=useState(false);
   const validName=USERNAME_PATTERN.test(username);
   const usernameCheck=check?.username===username?check:null;
   const usernameMessage=fields.username||usernameCheck?.message||
@@ -70,16 +69,15 @@ export default function SignupPage() {
     if(!validName)errors.username=USERNAME_RULES;
     else if(usernameCheck?.state==="taken")errors.username="That username is taken. Choose another.";
     const passwordError=passwordValidationError(password);
-    if(passwordError)errors.password=passwordError;
+    if(passwordError){errors.password=passwordError;setPasswordAttempt(attempt=>attempt+1);}
     if(password!==confirmPassword)errors.confirmPassword="Passwords don’t match.";
     setFields(errors);setProblem("");
     if(Object.keys(errors).length)return;
-    setShowPuzzle(true);
+    await createAccount();
   }
 
   async function createAccount(){
     if(busy)return;
-    setShowPuzzle(false);
     const cleanName=fullName.trim(),cleanEmail=normalizeEmail(email);
     setBusy(true);
     try{
@@ -108,29 +106,28 @@ export default function SignupPage() {
     <Link className="studio-access-submit" href="/login">Back to log in</Link>
   </StudioAccessShell>;
 
-  return <StudioAccessShell layout="signup" title="Create an account" alternate={alternate}>
+  return <StudioAccessShell layout="signup" title="Join Avenzo" description="Create an account and start sharing." alternate={alternate}>
     <form className="studio-access-form" onSubmit={submit}>
       <fieldset className="studio-access-fields" disabled={busy}>
-        <label className="studio-access-field" htmlFor="signup-email"><span>Email</span><input id="signup-email" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);clearField("email");}} required aria-invalid={Boolean(fields.email)} aria-describedby={fields.email?"signup-email-error":undefined}/></label>
+        <label className="studio-access-field" htmlFor="signup-email"><span>Email</span><input id="signup-email" placeholder="you@example.com" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);clearField("email");}} required aria-invalid={Boolean(fields.email)} aria-describedby={fields.email?"signup-email-error":undefined}/></label>
         {fields.email&&<p id="signup-email-error" className="studio-access-error" role="alert">{fields.email}</p>}
-        <label className="studio-access-field" htmlFor="signup-full-name"><span>Full name</span><input id="signup-full-name" autoComplete="name" value={fullName} onChange={e=>{setFullName(e.target.value);clearField("fullName");}} maxLength={DISPLAY_NAME_MAX_LENGTH} required aria-invalid={Boolean(fields.fullName)} aria-describedby={fields.fullName?"signup-name-error":undefined}/></label>
+        <label className="studio-access-field" htmlFor="signup-full-name"><span>Full name</span><input id="signup-full-name" placeholder="Your name" autoComplete="name" value={fullName} onChange={e=>{setFullName(e.target.value);clearField("fullName");}} maxLength={DISPLAY_NAME_MAX_LENGTH} required aria-invalid={Boolean(fields.fullName)} aria-describedby={fields.fullName?"signup-name-error":undefined}/></label>
         {fields.fullName&&<p id="signup-name-error" className="studio-access-error" role="alert">{fields.fullName}</p>}
         <div className="studio-access-field">
           <label className="auth-label" htmlFor="signup-username">Username</label>
-          <div className="studio-access-username"><span aria-hidden="true">@</span><input id="signup-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} value={username} onChange={e=>{const next=normalizeUsername(e.target.value);if(next!==username){setUsername(next);setCheck(null);clearField("username");}}} required aria-invalid={Boolean(fields.username)||usernameCheck?.state==="taken"} aria-describedby="signup-username-note signup-username-status"/></div>
+          <div className="studio-access-username"><span aria-hidden="true">@</span><input id="signup-username" placeholder="yourname" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} value={username} onChange={e=>{const next=normalizeUsername(e.target.value);if(next!==username){setUsername(next);setCheck(null);clearField("username");}}} required aria-invalid={Boolean(fields.username)||usernameCheck?.state==="taken"} aria-describedby="signup-username-note signup-username-status"/></div>
         </div>
         <div className="studio-access-field-note">
           <small id="signup-username-note">Your @username can’t be changed after signup.</small>
           <div id="signup-username-status" aria-live="polite" data-state={fields.username?"taken":usernameCheck?.state}>{usernameMessage}</div>
           {usernameCheck?.state==="failed"&&<button className="studio-access-link-button" type="button" onClick={()=>{setCheck(null);recheck(v=>v+1);}}>Retry check</button>}
         </div>
-        <PasswordField id="new-password" value={password} onChange={value=>{setPassword(value);clearField("password");clearField("confirmPassword");}} placeholder="At least 8 characters" autoComplete="new-password" minLength={8} label="Password" error={fields.password}/>
-        <PasswordField id="confirm-password" value={confirmPassword} onChange={value=>{setConfirmPassword(value);clearField("confirmPassword");}} placeholder="Enter password again" autoComplete="new-password" minLength={8} label="Confirm password" error={fields.confirmPassword}/>
+        <PasswordField id="new-password" motion="signup" feedbackAttempt={passwordAttempt} value={password} onChange={value=>{setPassword(value);clearField("password");clearField("confirmPassword");}} placeholder="At least 8 characters" autoComplete="new-password" label="Password" error={fields.password}/>
+        <PasswordField id="confirm-password" value={confirmPassword} onChange={value=>{setConfirmPassword(value);clearField("confirmPassword");}} placeholder="Enter password again" autoComplete="new-password" label="Confirm password" error={fields.confirmPassword}/>
         <TurnstileWidget action="signup"/>
         {problem&&<p className="studio-access-status" role="alert">{problem}</p>}
         <button className="studio-access-submit" type="submit">{busy?"Creating account…":"Create account"}</button>
       </fieldset>
     </form>
-    {showPuzzle&&<AccessPuzzle onBack={()=>setShowPuzzle(false)} onContinue={()=>void createAccount()}/>}
   </StudioAccessShell>;
 }

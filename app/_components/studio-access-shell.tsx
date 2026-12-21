@@ -21,17 +21,15 @@ export default function StudioAccessShell({title, description, children, alterna
       </aside>}
     <section className="studio-access-side" aria-labelledby="studio-access-title">
       <div className="studio-access-form-wrap">
-        <Image className="studio-access-logo" src="/avenzo-logo-premium.png" alt="AVENZO" width={60} height={60} priority/>
-        {isPortal&&<nav className="access-portal-modes" aria-label="Account access">
-          <Link href="/signup" aria-current={layout==="signup"?"page":undefined}>Sign up</Link>
-          <Link href="/login" aria-current={layout==="login"?"page":undefined}>Log in</Link>
-        </nav>}
-        <div className="studio-access-heading">
-          <h1 id="studio-access-title">{title}</h1>
-          {description&&<p>{description}</p>}
-          {isPortal&&alternate&&<div className="studio-access-signup">{alternate}</div>}
+        <div className={isPortal ? "access-portal-header" : undefined}>
+          <Image className="studio-access-logo" src="/avenzo-logo-premium.png" alt="AVENZO" width={56} height={56} priority/>
+          <div className="studio-access-heading">
+            <h1 id="studio-access-title">{title}</h1>
+            {description&&<p>{description}</p>}
+          </div>
         </div>
         {children}
+        {isPortal&&alternate&&<div className="studio-access-signup">{alternate}</div>}
       </div>
       {!isPortal&&alternate&&<div className="studio-access-signup">{alternate}</div>}
     </section>
