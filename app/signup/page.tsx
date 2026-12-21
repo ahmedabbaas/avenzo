@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PasswordField from "../_components/password-field";
 import StudioAccessShell from "../_components/studio-access-shell";
+import AccessPuzzle from "../_components/access-puzzle";
 import TurnstileWidget, {readTurnstileToken, resetTurnstile} from "../_components/turnstile-widget";
 import {
   DISPLAY_NAME_MAX_LENGTH, USERNAME_PATTERN, isValidDisplayName, isValidEmail,
@@ -29,6 +30,7 @@ export default function SignupPage() {
   const [problem,setProblem]=useState("");
   const [busy,setBusy]=useState(false);
   const [verifyEmail,setVerifyEmail]=useState("");
+  const [showPuzzle,setShowPuzzle]=useState(false);
   const validName=USERNAME_PATTERN.test(username);
   const usernameCheck=check?.username===username?check:null;
   const usernameMessage=fields.username||usernameCheck?.message||
@@ -72,7 +74,13 @@ export default function SignupPage() {
     if(password!==confirmPassword)errors.confirmPassword="Passwords don’t match.";
     setFields(errors);setProblem("");
     if(Object.keys(errors).length)return;
+    setShowPuzzle(true);
+  }
 
+  async function createAccount(){
+    if(busy)return;
+    setShowPuzzle(false);
+    const cleanName=fullName.trim(),cleanEmail=normalizeEmail(email);
     setBusy(true);
     try{
       const body=new FormData();
@@ -100,7 +108,7 @@ export default function SignupPage() {
     <Link className="studio-access-submit" href="/login">Back to log in</Link>
   </StudioAccessShell>;
 
-  return <StudioAccessShell title="Create an account" alternate={alternate}>
+  return <StudioAccessShell layout="signup" title="Create an account" alternate={alternate}>
     <form className="studio-access-form" onSubmit={submit}>
       <fieldset className="studio-access-fields" disabled={busy}>
         <label className="studio-access-field" htmlFor="signup-email"><span>Email</span><input id="signup-email" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);clearField("email");}} required aria-invalid={Boolean(fields.email)} aria-describedby={fields.email?"signup-email-error":undefined}/></label>
@@ -123,5 +131,6 @@ export default function SignupPage() {
         <button className="studio-access-submit" type="submit">{busy?"Creating account…":"Create account"}</button>
       </fieldset>
     </form>
+    {showPuzzle&&<AccessPuzzle onBack={()=>setShowPuzzle(false)} onContinue={()=>void createAccount()}/>}
   </StudioAccessShell>;
 }

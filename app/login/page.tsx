@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isValidEmail } from "../../features/auth/validation";
 import StudioAccessShell from "../_components/studio-access-shell";
+import AccessPuzzle from "../_components/access-puzzle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
+  const [showPuzzle, setShowPuzzle] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -85,6 +87,13 @@ export default function LoginPage() {
       return;
     }
 
+    setShowPuzzle(true);
+  }
+
+  async function signIn() {
+    if (busy) return;
+    setShowPuzzle(false);
+    const cleanIdentifier = identifier.trim();
     setBusy(true);
 
     try {
@@ -170,8 +179,8 @@ export default function LoginPage() {
   return (
     <StudioAccessShell
       layout="login"
-      title={mfaRequired?"Two-step verification":"Welcome back."}
-      description={mfaRequired?"Enter the six-digit code from your authenticator app.":"Your world is waiting. Make yourself at home."}
+      title={mfaRequired?"Two-step verification":"Welcome back"}
+      description={mfaRequired?"Enter the six-digit code from your authenticator app.":undefined}
       alternate={!mfaRequired?<><span>New to AVENZO?</span> <Link href="/signup">Create an account</Link></>:undefined}
     >
         <form className="studio-access-form" onSubmit={mfaRequired ? verifyMfa : submit}>
@@ -247,7 +256,7 @@ export default function LoginPage() {
             className="studio-access-submit"
             disabled={busy || (mfaRequired ? mfaCode.length !== 6 : !identifier.trim() || !password)}
           >
-            <span>{busy ? "Please wait…" : mfaRequired ? "Verify & Continue" : "Log in"}</span>
+            <span>{busy ? "Please wait…" : mfaRequired ? "Verify & Continue" : "Continue"}</span>
           </button>
 
           {mfaRequired && (
@@ -265,7 +274,7 @@ export default function LoginPage() {
             </button>
           )}
         </form>
-
+        {showPuzzle&&!mfaRequired&&<AccessPuzzle onBack={()=>setShowPuzzle(false)} onContinue={()=>void signIn()}/>}
     </StudioAccessShell>
   );
 }

@@ -1,0 +1,85 @@
+/* The Avenzo portal is intentionally dark; the rest of the app keeps its theme. */
+html:has(.studio-access-portal) { color-scheme:dark; background:#0c0d10; }
+.studio-access.studio-access-portal {
+  --ac-bg:#0c0d10; --ac-card:#191b20; --ac-soft:#0e1014; --ac-line:#40444e;
+  --ac-ink:#f5f6f8; --ac-muted:#b8beca; --ac-focus:#a3c8f9;
+  --ac-button:#f3f4f7; --ac-button-ink:#14161a; --ac-alert:#ffc0c6; --ac-alert-bg:#35252d;
+  min-height:100svh; color-scheme:dark; grid-template-rows:1fr auto; gap:7px;
+  padding:max(18px,env(safe-area-inset-top)) clamp(13px,4vw,28px) max(10px,env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% 45%,#20232c80,transparent 68%),
+    linear-gradient(#ffffff08 1px,transparent 1px) 50% 50% / 104px 104px,
+    linear-gradient(90deg,#ffffff08 1px,transparent 1px) 50% 50% / 104px 104px,
+    var(--ac-bg);
+}
+.studio-access.studio-access-portal .studio-access-stage {
+  width:100%; min-height:0; grid-template-columns:minmax(0,1fr); gap:0; animation:none;
+}
+.studio-access.studio-access-portal .studio-access-side { width:min(100%,424px); max-width:none; margin:0 auto; }
+.studio-access.studio-access-portal .studio-access-form-wrap {
+  position:relative; padding:clamp(18px,5vw,29px); border:1px solid #343841; border-radius:21px;
+  background:linear-gradient(155deg,#1e2026,var(--ac-card) 70%);
+  box-shadow:0 30px 90px #0008,inset 0 1px #ffffff0d;
+}
+.studio-access.studio-access-portal .studio-access-logo {
+  width:43px; height:43px; margin:0 0 15px; border-radius:11px; object-fit:contain;
+}
+.access-portal-modes {
+  position:absolute; inset-block-start:clamp(18px,5vw,29px); inset-inline-end:clamp(18px,5vw,29px);
+  display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--ac-line);
+  border-radius:10px; background:var(--ac-soft);
+}
+.access-portal-modes a {
+  padding:8px 10px; border-radius:7px; color:var(--ac-muted); text-decoration:none; font-size:13px;
+}
+.access-portal-modes a[aria-current] { background:#30333c; color:var(--ac-ink); font-weight:700; }
+.studio-access.studio-access-portal .studio-access-heading { text-align:left; margin:0 0 17px; }
+.avenzo-next .studio-access.studio-access-portal :is(.studio-access-heading h1,.auth-label,.access-puzzle h2) {
+  color:var(--ac-ink)!important;
+}
+.studio-access.studio-access-portal .studio-access-heading h1 {
+  font-size:clamp(23px,5vw,29px); line-height:1.12; letter-spacing:-.045em;
+}
+.studio-access.studio-access-portal .studio-access-signup {
+  margin:7px 0 0; padding:0; border:0; text-align:left; font-size:13px;
+}
+.studio-access.studio-access-portal :is(.studio-access-form,.studio-access-fields) { gap:11px; }
+.avenzo-next .studio-access.studio-access-portal :is(.studio-access-field input,.password-control) {
+  min-height:44px; background:var(--ac-soft)!important; border:1px solid var(--ac-line)!important; border-radius:9px!important;
+}
+.avenzo-next .studio-access.studio-access-portal .password-control input {
+  min-height:42px; border:0!important; background:none!important;
+}
+.avenzo-next .studio-access.studio-access-portal .password-control button { color:var(--ac-muted)!important; }
+.studio-access.studio-access-portal .studio-access-options a { padding-block:7px; }
+.studio-access.studio-access-portal .studio-access-submit {
+  min-height:45px; margin-top:2px; background:var(--ac-button); color:var(--ac-button-ink)!important;
+  border-radius:9px; border:1px solid #fff2;
+}
+.studio-access.studio-access-portal .studio-access-footer a { color:var(--ac-muted); }
+.access-puzzle {
+  width:min(390px,calc(100% - 28px)); max-height:calc(100dvh - 24px); padding:clamp(17px,5vw,25px);
+  border:1px solid var(--ac-line); border-radius:18px; background:var(--ac-card); color:var(--ac-ink);
+  color-scheme:dark; box-shadow:0 18px 64px #000a;
+}
+.access-puzzle::backdrop { background:#08090ccc; }
+.access-puzzle-kicker { color:var(--ac-muted); font-size:11px; font-weight:700; letter-spacing:.12em; }
+.access-puzzle h2 { margin:7px 0 0; font-size:25px; letter-spacing:-.04em; }
+.access-puzzle header p,.access-puzzle-status { margin:6px 0 12px; color:var(--ac-muted); font-size:13px; line-height:1.45; }
+.access-puzzle-target {
+  display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; border-radius:9px;
+  border:1px solid var(--ac-line); background:var(--ac-soft); font-size:14px; font-weight:700;
+}
+.access-puzzle-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.access-puzzle-grid button {
+  display:grid; place-items:center; min-height:48px; border-radius:9px;
+  border:1px solid var(--ac-line); background:var(--ac-soft); color:var(--ac-ink); cursor:pointer;
+}
+.access-puzzle-grid button:is(:hover,[aria-pressed="true"]) { background:#30333c; }
+.access-puzzle-grid button[data-match="true"] { border-color:#a5ceb4; color:#c6ead3; }
+.access-puzzle-status { min-height:19px; }
+.access-puzzle-actions { display:flex; justify-content:space-between; gap:8px; margin-top:7px; }
+.access-puzzle-actions button {
+  min-height:42px; padding:3px 2px; border:0; background:none; color:var(--ac-muted);
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
