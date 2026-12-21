@@ -12,11 +12,11 @@ export default function StudioMomentTray({ viewer, moments, onCreate }: {
 }) {
   return <section className="st-moment-tray" aria-label="Recent moments">
     <header><h2>Moments</h2><Link href="/home?view=moments">View all <ArrowRight size={14} aria-hidden="true"/></Link></header>
-    <ul aria-label="Moment tray">
+    <ul aria-label="Moment tray" role="list">
       <li>
         <button type="button" className="st-tray-item st-tray-own" onClick={onCreate} aria-label="Add your moment">
           <span className="st-tray-ring"><Avatar person={viewer}/><span className="st-tray-plus"><Plus size={13} aria-hidden="true"/></span></span>
-          <span>Add</span>
+          <span>Add moment</span>
         </button>
       </li>
       {moments.map((moment) => {

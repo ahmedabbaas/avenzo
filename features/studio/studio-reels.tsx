@@ -46,6 +46,7 @@ export default function StudioReels({items,viewerId,onChanged,onLoadMore,hasMore
         <button type="button" className="st-icon" aria-label="Next reel" onClick={()=>move(current+1)} disabled={current>=items.length-1}><ChevronDown size={18}/></button>
       </div>
     </div>
+    <progress className="st-reel-progress" value={Math.min(current+1,items.length)} max={items.length} aria-label="Current position in the reel list"/>
     <div className="st-reel-track" ref={list} tabIndex={0} aria-label="Scroll to browse reels" onKeyDown={e=>{
       if(e.target!==e.currentTarget)return;
       if(e.key==="ArrowDown"){e.preventDefault();move(current+1);}

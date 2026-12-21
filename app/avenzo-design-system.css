@@ -4597,3 +4597,199 @@ html.avenzo-android-app .avenzo-next .settings-desktop-hub { display:none!import
 /* Shared Studio production palette. Inherited by web and the Capacitor shell. */
 :root{--avz-canvas:#fafafa;--avz-surface:#ffffff;--avz-soft:#f0f1f3;--avz-ink:#18191d;--avz-muted:#686c76;--avz-line:#e5e6ea;--avz-action:#202127;--avz-action-ink:#ffffff}
 [data-theme="dark"]{--avz-canvas:#0c0d10;--avz-surface:#141519;--avz-soft:#202126;--avz-ink:#f4f4f6;--avz-muted:#a0a3af;--avz-line:#2a2c33;--avz-action:#eceef3;--avz-action-ink:#17181c}
+
+/* Studio Home: media-first feed, with AVENZO's own chrome. */
+.studio-web .st-main-feed {
+  --st-feed-corner: 16px;
+  --st-feed-inset: clamp(10px, 2vw, 14px);
+}
+
+.studio-web .st-main-feed .st-moment-tray {
+  min-width: 0;
+  padding: 12px var(--st-feed-inset) 10px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-feed-corner);
+  background: var(--st-card);
+}
+
+.studio-web .st-main-feed .st-moment-tray header a {
+  min-height: 36px;
+  padding-inline: 6px;
+}
+
+.studio-web .st-main-feed .st-moment-tray ul {
+  padding: 5px 5px 8px;
+  scroll-padding-inline: 5px;
+}
+
+.studio-web .st-main-feed .st-moment-tray li {
+  flex-basis: 72px;
+}
+
+.studio-web .st-main-feed .st-tray-ring {
+  border: 1px solid var(--st-ink);
+  border-radius: 16px;
+  background: var(--st-soft);
+}
+
+.studio-web .st-main-feed .st-tray-ring > .st-avatar {
+  border-radius: 11px;
+}
+
+.studio-web .st-main-feed .st-tray-own .st-tray-ring {
+  border: 1px dashed var(--st-muted);
+  background: var(--st-card);
+}
+
+.studio-web .st-main-feed .st-tray-plus {
+  inset-inline: auto -2px;
+  border-radius: 7px;
+}
+
+.studio-web .st-main-feed .st-feed-nav {
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--st-line);
+  border-radius: 12px;
+  background: var(--st-card);
+}
+
+.studio-web .st-main-feed .st-feed-nav a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.studio-web .st-main-feed .st-feed-nav a:is(:hover, [aria-current]) {
+  background: var(--st-soft);
+}
+
+.studio-web .st-main-feed .st-feed-nav a[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+
+.studio-web .st-main-feed .st-feed-nav a[aria-current]::after {
+  content: none;
+}
+
+.studio-web .st-main-feed .st-board-feed {
+  gap: clamp(13px, 2.4vw, 22px);
+}
+
+.studio-web .st-main-feed .st-board-feed .st-post {
+  padding: var(--st-feed-inset);
+  border-radius: var(--st-feed-corner);
+  box-shadow: none;
+}
+
+.studio-web .st-main-feed .st-board-feed .st-post-media {
+  border-radius: 11px;
+  object-fit: contain;
+}
+
+.studio-web .st-main-feed .st-board-feed .st-post-actions {
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.studio-web .st-main-feed .st-board-feed .st-post-copy {
+  margin-block: 6px 4px;
+  line-height: 1.6;
+}
+
+/* Discover uses the same tile system as Profile, with a roomier desktop grid. */
+.studio-web .st-discover-media .st-profile-grid {
+  gap: clamp(5px, 1vw, 12px);
+}
+
+.studio-web .st-discover-media .st-profile-grid > a {
+  border-radius: clamp(6px, 1.6vw, 14px);
+}
+
+.studio-web .st-discover-media .st-profile-grid > a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Obsidian Chrome: local Studio accents; keep the original AVENZO shell. */
+.studio-web .st-main { --st-surface-edge: color-mix(in srgb, var(--st-line) 78%, var(--st-ink)); }
+.studio-web .st-main .st-heading h1 {
+  letter-spacing: -.055em;
+  font-weight: 760;
+  text-wrap: balance;
+}
+.studio-web .st-main .st-heading p { max-width: 46ch; line-height: 1.45; }
+.studio-web .st-main .st-heading .st-button { min-height: 44px; }
+.studio-web .st-main .st-profile-tabs {
+  gap: clamp(12px, 2.4vw, 24px);
+  padding-inline: 2px;
+}
+.studio-web .st-main .st-profile-tabs a { min-height: 44px; }
+.studio-web .st-main-feed .st-board-feed .st-post-media {
+  background: var(--st-soft);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+.studio-web .st-main-feed .st-board-feed .st-post-actions button:hover {
+  background: var(--st-soft);
+}
+.studio-web .st-main-feed .st-moment-tray h2 {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.studio-web .st-main-feed .st-tray-item:hover .st-tray-ring {
+  background: var(--st-card);
+  box-shadow: 0 0 0 2px var(--st-line);
+}
+.studio-web .st-main-feed .st-feed-nav a[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--st-surface-edge);
+}
+.studio-web .st-discovery-rail {
+  color: var(--st-ink);
+  padding: 16px;
+  border: 1px solid var(--st-line);
+  border-radius: 16px;
+  background: var(--st-card);
+}
+.studio-web .st-discovery-rail a { padding-block: 12px; }
+.studio-web .st-discovery-rail h2 { font-size: 16px; }
+.studio-web .st-discovery-rail p { margin-bottom: 10px; }
+.studio-web .st-discovery-rail > small { margin-top: 14px; line-height: 1.4; }
+.studio-web .st-discover-media .st-profile-grid:has(> a:nth-child(5)) > a:first-child:has(img) {
+  grid-column: span 2;
+  grid-row: span 2;
+  width: 100%;
+}
+.studio-web .st-reels .st-reel-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--st-soft);
+  color: var(--st-ink);
+}
+.studio-web .st-reels .st-reel-progress::-webkit-progress-bar { background: var(--st-soft); }
+.studio-web .st-reels .st-reel-progress::-webkit-progress-value { background: var(--st-ink); }
+.studio-web .st-reels .st-reel-progress::-moz-progress-bar { background: var(--st-ink); }
+@media (max-width: 680px) {
+  .studio-web .st-mobile-nav a { position: relative; }
+  .studio-web .st-mobile-nav a[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    width: 18px;
+    height: 2px;
+    transform: translateX(-50%);
+    border-radius: 99px;
+    background: var(--st-ink);
+  }
+}

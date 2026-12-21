@@ -80,6 +80,7 @@ export async function GET(request: Request) {
       ||(beforeId!==null&&(view!=="messages"||!studioUuid(beforeId)||!before||!messageCursorTime.test(before))))
       return response({error:"Invalid view or item."},400);
     const result: Snapshot={viewer};
+    const discoverMedia=view==="discover"&&!post&&q.get("tab")==="media";
     if (view==="comments") {
       if (!post) return response({error:"Choose a post."},400);
       const rows=dataOf(await db.from("studio_comments").select("id,author_id,body,created_at").eq("post_id",post).order("created_at",{ascending:false}).limit(64))??[];
@@ -87,7 +88,7 @@ export async function GET(request: Request) {
       result.comments=rows.toReversed().map(c=>({...c,author:people.find(p=>p.id===c.author_id)??null}));
       return response(result);
     }
-    if (view==="discover") {
+    if (view==="discover"&&!discoverMedia&&!post) {
       result.people=dataOf(await db.rpc("studio_people",{term:(q.get("q")??"").trim().replace(/^@/,"").slice(0,64),person:null}))??[];
       return response(result);
     }
@@ -122,6 +123,10 @@ export async function GET(request: Request) {
     }
     let posts=db.from("studio_posts").select(selectPost);
     if (post) posts=posts.eq("id",post);
+    else if (discoverMedia) {
+      // Keep the existing authenticated post and signed-media RLS boundaries.
+      posts=posts.in("kind",["post","clip"]).not("media_path","is",null);
+    }
     else if (view==="clips") posts=posts.eq("kind","clip");
     else if (view==="profile") posts=posts.eq("kind",q.get("tab")==="reels"?"clip":"post");
     else if (view==="moments") posts=posts.eq("kind","moment").gt("created_at",new Date(Date.now()-86400000).toISOString());

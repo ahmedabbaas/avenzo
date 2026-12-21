@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Grid3X3, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import AvenzoLoading from "../../components/avenzo-loading";
@@ -14,6 +14,7 @@ import StudioInbox from "./studio-inbox";
 import StudioMomentTray from "./studio-moment-tray";
 import StudioReels from "./studio-reels";
 import StudioProfileGrid from "./studio-profile-grid";
+import StudioMediaGrid from "./studio-media-grid";
 
 const nav = [
   {id:"home",label:"Home",icon:Home},{id:"discover",label:"Discover",icon:Compass},
@@ -24,7 +25,7 @@ const nav = [
 const mobileOrder = ["home","clips","messages","discover","profile"] as const;
 const mobileNav = mobileOrder.map(id=>nav.find(item=>item.id===id)!);
 const descriptions: Record<StudioView,string> = {
-  home:"Catch up with your people.", discover:"Find people and make this space yours.",
+  home:"Catch up with your people.", discover:"Find photos, reels and people.",
   moments:"Little updates that disappear from the tray after 24 hours.",
   clips:"Short videos from across AVENZO.", messages:"Private conversations, one to one.",
   activity:"See who liked your posts or followed you.", saved:"Keep the good stuff close.",
@@ -43,6 +44,9 @@ export default function StudioApp() {
   const rawPerson=params.get("person"); const person=studioUuid(rawPerson)?rawPerson:undefined;
   const rawPost=params.get("post"); const post=studioUuid(rawPost)?rawPost:undefined;
   const search=params.get("q")??""; const feed=params.get("feed")==="following"?"following":"discover";
+  const discoverView=view==="discover"&&!post;
+  const discoverMedia=discoverView&&params.get("tab")!=="people"&&!search;
+  const fromDiscover=Boolean(post&&params.get("from")==="discover");
   const inboxView=view==="messages"&&!post;
   const homeFeed=view==="home"&&!post;
   const profileReels=params.get("tab")==="reels";
@@ -51,6 +55,7 @@ export default function StudioApp() {
   if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
   if(!post&&view==="profile"&&profileReels)req.set("tab","reels");
+  if(discoverMedia)req.set("tab","media");
   if(search)req.set("q",search);
   if(view==="home")req.set("feed",feed);
   const key=req.toString();
@@ -142,20 +147,33 @@ export default function StudioApp() {
         <main className={"st-main"+(homeFeed?" st-main-feed":"")} aria-label={title}>
           {!inboxView&&<div className="st-heading">
             <div><h1>{title}</h1>{(view!=="home"||post)&&<p>{post?"A post shared on AVENZO.":descriptions[view]}</p>}</div>
-            {post?<Link className="st-button st-subtle" href={fromProfile?studioLink("profile",person)+(profileReels?"&tab=reels":""):"/home"}><ArrowLeft size={15}/> {fromProfile?"Profile":"Feed"}</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
+            {post?<Link className="st-button st-subtle" href={fromProfile?studioLink("profile",person)+(profileReels?"&tab=reels":""):fromDiscover?studioLink("discover"):"/home"}><ArrowLeft size={15}/> {fromProfile?"Profile":fromDiscover?"Discover":"Feed"}</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
           </div>}
           {notice&&<p className="st-notice" role="alert">{notice}</p>}
           {view==="home"&&!post&&<>
             {data&&viewer&&<StudioMomentTray viewer={viewer} moments={data.moments??[]} onCreate={()=>setComposer("moment")}/>}
             <nav className="st-feed-nav" aria-label="Feed type">
-              <Link href="/home" aria-current={feed==="discover"?"page":undefined}>For you</Link>
-              <Link href="/home?feed=following" aria-current={feed==="following"?"page":undefined}>Following</Link>
+              <Link href="/home" scroll={false} aria-current={feed==="discover"?"page":undefined}>
+                <Compass size={16} aria-hidden="true"/> For you
+              </Link>
+              <Link href="/home?feed=following" scroll={false} aria-current={feed==="following"?"page":undefined}>
+                <UsersRound size={16} aria-hidden="true"/> Following
+              </Link>
             </nav>
           </>}
+          {discoverView&&<nav className="st-feed-nav st-profile-tabs" aria-label="Discover type">
+            <Link href={studioLink("discover")} aria-current={discoverMedia?"page":undefined}><Grid3X3 size={16} aria-hidden="true"/> Media</Link>
+            <Link href={studioLink("discover")+"&tab=people"+(search?"&q="+encodeURIComponent(search):"")} aria-current={!discoverMedia?"page":undefined}><UsersRound size={16} aria-hidden="true"/> People</Link>
+          </nav>}
           {inboxView?<StudioInbox data={data} error={error} person={person} onChanged={onChanged}/>
            :error?<Empty icon={Archive} title="This view couldn't load" text={error}><button className="st-button st-subtle" onClick={refresh}>Try again</button></Empty>
            :!data?<AvenzoLoading label={`Loading ${title.toLowerCase()}`}/>
-           :view==="discover"&&!post ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
+           :discoverMedia ? <div className="st-stack st-discover-media">
+             {data.posts?.length ? <StudioMediaGrid posts={data.posts} label="Discover photos and reels" hrefFor={p=>"/home?post="+p.id+"&from=discover"}/>
+               : <Empty icon={Grid3X3} title="No media to discover yet" text="New photos and reels you can view will appear here."><Link className="st-button st-subtle" href={studioLink("discover")+"&tab=people"}>Find people</Link></Empty>}
+             {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
+           </div>
+           :discoverView ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
            :view==="clips"&&!post ? <StudioReels items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="profile"&&!post&&data.person ? <div className="st-stack">
              <StudioProfileGrid person={data.person} own={own} reels={profileReels} posts={data.posts??[]} actions={own?<Link className="st-button st-subtle" href="/settings">Settings</Link>:<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act(relation?"unfollow":"follow",data.person!.id)}>{relation?(relation.approved?"Unfollow":"Cancel request"):"Follow"}</button><Link className="st-button st-subtle" href={studioLink("messages",data.person.id)}>Message</Link><button className="st-button st-subtle" disabled={writing} onClick={()=>{if(window.confirm("Block this profile?"))void act("block",data.person!.id);}}>Block</button></div>}/>
@@ -176,9 +194,9 @@ export default function StudioApp() {
              </div>}
         </main>
         {homeFeed&&<aside className="st-discovery-rail" aria-label="Explore AVENZO">
-          <h2>Make it your world.</h2><p>A new perspective. A familiar face. Your next favourite moment.</p>
+          <h2>Beyond your feed</h2><p>Find new voices, watch a reel or revisit something you saved.</p>
           <Link href={studioLink("discover")}><Compass size={22}/><span>Find your people<small>Discover your next connection</small></span></Link>
-          <Link href={studioLink("clips")}><Clapperboard size={22}/><span>A little inspiration<small>See what’s playing on Reels</small></span></Link>
+          <Link href={studioLink("clips")}><Clapperboard size={22}/><span>Watch Reels<small>Short videos from Avenzo</small></span></Link>
           <Link href={studioLink("saved")}><Bookmark size={22}/><span>Worth keeping<small>Revisit your saved posts</small></span></Link>
           <small>AVENZO · CONNECT. SHARE. BELONG.</small>
         </aside>}
