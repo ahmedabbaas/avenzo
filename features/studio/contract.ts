@@ -46,3 +46,16 @@ export function cleanText(value: unknown, max: number): string | null {
   const body = value.trim();
   return [...body].length <= max ? body : null;
 }
+
+// A chat share stores only a relative reference. The receiving account must
+// fetch the post with its own session, even after a block or privacy change.
+export function sharedPostPath(body: string) {
+  const prefix = "/home?post=";
+  return body.startsWith(prefix) && studioUuid(body.slice(prefix.length)) ? body : null;
+}
+
+export function socialPage<T extends { id: string; created_at: string }>(rows: T[], size: number) {
+  const items = rows.slice(0, size);
+  const last = rows.length > size ? items.at(-1) : null;
+  return { items, nextBefore: last?.created_at ?? null, nextBeforeId: last?.id ?? null };
+}

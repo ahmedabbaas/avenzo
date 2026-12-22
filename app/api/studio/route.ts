@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
-import { cleanText, isStudioView, ownStudioMedia, STUDIO_BUCKET, studioUuid } from "../../../features/studio/contract";
+import { interact } from "../../../features/studio/social-service";
+import { socialPage, cleanText, isStudioView, ownStudioMedia, STUDIO_BUCKET, studioUuid } from "../../../features/studio/contract";
 import type { Card, Post, Snapshot } from "../../../features/studio/contract";
 import { verifyStudioMediaHeader } from "../../../features/studio/media-verification";
 
 export const dynamic = "force-dynamic";
 const options = { "Cache-Control": "private, no-store" };
 const pageSize = 24;
-const messageCursorTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+const cursorTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 type DB = Awaited<ReturnType<typeof createClient>>;
 type Row = Omit<Post, "media_url" | "author" | "liked" | "saved" | "likeCount" | "commentCount"> & {
   media_path: string | null;
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
     const before=q.get("before"); const beforeDate=before?new Date(before):null;
     const beforeId=q.get("beforeId");
     if ((!isStudioView(view)&&view!=="comments")||(other&&!studioUuid(other))||(post&&!studioUuid(post))||(beforeDate&&Number.isNaN(+beforeDate))
-      ||(beforeId!==null&&(view!=="messages"||!studioUuid(beforeId)||!before||!messageCursorTime.test(before))))
+      ||(beforeId!==null&&(!studioUuid(beforeId)||!before||!cursorTime.test(before))))
       return response({error:"Invalid view or item."},400);
     const result: Snapshot={viewer};
     const discoverMedia=view==="discover"&&!post&&q.get("tab")==="media";
@@ -105,11 +106,10 @@ export async function GET(request: Request) {
         messages=messages.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
       } else if (beforeDate) messages=messages.lt("created_at",beforeDate.toISOString());
       const data=dataOf(await messages.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(61))??[];
-      const page=data.slice(0,60);
-      const cursor=data.length>60?page.at(-1):undefined;
+      const {items:page,nextBefore,nextBeforeId}=socialPage(data,60);
       result.messages=other?page.toReversed():page;
-      result.nextBefore=cursor?.created_at??null;
-      result.nextBeforeId=cursor?.id??null;
+      result.nextBefore=nextBefore;
+      result.nextBeforeId=nextBeforeId;
       result.cards=await cards(db,[...page.flatMap(m=>[m.sender_id,m.recipient_id]),...(other?[other]:[])]);
       return response(result);
     }
@@ -121,7 +121,14 @@ export async function GET(request: Request) {
       result.cards=await cards(db,[...follows.map(f=>f.follower_id),...likes.map(l=>l.user_id)]);
       return response(result);
     }
-    let posts=db.from("studio_posts").select(selectPost);
+    // Empty inner embeds filter membership without limiting the collection
+    // to a preloaded list of IDs or changing the independent like count.
+    const collection=!post && view==="saved";
+    const liked=collection && q.get("tab")==="liked";
+    const source=db.from("studio_posts");
+    let posts=liked ? source.select(`${selectPost},mine:studio_likes!inner()`)
+      : collection ? source.select(`${selectPost},mine:studio_saves!inner()`) : source.select(selectPost);
+    if (collection) posts=posts.eq("mine.user_id",viewer.id);
     if (post) posts=posts.eq("id",post);
     else if (discoverMedia) {
       // Keep the existing authenticated post and signed-media RLS boundaries.
@@ -138,24 +145,23 @@ export async function GET(request: Request) {
       result.follows=dataOf(await db.from("studio_follows").select("follower_id,followed_id,approved,created_at").eq("follower_id",viewer.id).eq("followed_id",person))??[];
       posts=posts.eq("author_id",person);
     }
-    if (!post && view==="saved") {
-      const saved=dataOf(await db.from("studio_saves").select("post_id").eq("user_id",viewer.id).order("created_at",{ascending:false}).limit(120))??[];
-      if (!saved.length) return response({...result,posts:[]});
-      posts=posts.in("id",saved.map(s=>s.post_id));
-    }
     if (!post && view==="home" && q.get("feed")==="following") {
       const follows=dataOf(await db.from("studio_follows").select("followed_id").eq("follower_id",viewer.id).eq("approved",true).limit(300))??[];
       posts=posts.in("author_id",[viewer.id,...follows.map(f=>f.followed_id)]);
     }
-    if (beforeDate) posts=posts.lt("created_at",beforeDate.toISOString());
+    if (before && beforeId) {
+      posts=posts.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
+    } else if (beforeDate) posts=posts.lt("created_at",beforeDate.toISOString());
     const [rows,moments]=await Promise.all([
-      posts.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(post?1:pageSize).then(dataOf),
+      posts.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(post?1:pageSize+1).then(r=>dataOf<Row[]>(r)),
       view==="home"&&!post&&!before ? db.from("studio_posts").select(selectPost).eq("kind","moment")
         .gt("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(12).then(dataOf) : [],
     ]);
-    const feed=rows??[]; const decorated=await decorate(db,[...feed,...(moments??[])],viewer.id);
+    const {items:feed,nextBefore,nextBeforeId}=socialPage(rows??[],pageSize);
+    const decorated=await decorate(db,[...feed,...(moments??[])],viewer.id);
     result.posts=decorated.slice(0,feed.length);result.moments=decorated.slice(feed.length);
-    result.nextBefore=feed.length===pageSize?feed.at(-1)?.created_at??null:null;
+    result.nextBefore=nextBefore;
+    result.nextBeforeId=nextBeforeId;
     return response(result);
   } catch(error) { return unavailable(error); }
 }
@@ -216,26 +222,15 @@ export async function POST(request: Request) {
       const row = dataOf<{id:string}>(inserted);
       return response({ok:true,id:row?.id},201);
     }
-    if (action==="like"||action==="save") {
-      if(!studioUuid(post)||typeof input.enabled!=="boolean") return response({error:"Invalid post."},400);
-      const table=action==="like"?"studio_likes":"studio_saves";
-      if(input.enabled){
-        const result=await db.from(table).insert({post_id:post,user_id:user});
-        if(result.error?.code!=="23505") dataOf(result);
-      } else dataOf(await db.from(table).delete().eq("post_id",post).eq("user_id",user));
-    } else if(action==="deletePost"){
+    if (action==="like"||action==="save"||action==="comment"||action==="message"||action==="share") {
+      const result=await interact(db,user,input);
+      return "error" in result ? response({error:result.error},result.status) : response(result);
+    }
+    if(action==="deletePost"){
       if(!studioUuid(post)) return response({error:"Invalid post."},400);
       const row=dataOf<{media_path:string|null}>(await db.from("studio_posts").delete().eq("id",post).eq("author_id",user).select("media_path").maybeSingle());
       if(!row) return response({error:"Post not found."},404);
       if(row.media_path) await db.storage.from(STUDIO_BUCKET).remove([row.media_path]);
-    } else if(action==="comment"){
-      const body=cleanText(input.body,400);
-      if(!studioUuid(post)||!body) return response({error:"Write a comment first."},400);
-      dataOf(await db.from("studio_comments").insert({post_id:post,author_id:user,body}));
-    } else if(action==="message"){
-      const body=cleanText(input.body,2000);
-      if(!studioUuid(person)||person===user||!body) return response({error:"Choose a recipient and enter your message."},400);
-      dataOf(await db.from("studio_messages").insert({sender_id:user,recipient_id:person,body}));
     } else if(action==="follow"||action==="unfollow"||action==="acceptFollow"||action==="declineFollow"||action==="block"||action==="unblock"){
       if(!studioUuid(person)||person===user) return response({error:"Choose another account."},400);
       if(action==="follow"){
