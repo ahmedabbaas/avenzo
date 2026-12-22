@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Post } from "./contract";
 import { Empty, FeedCard } from "./studio-parts";
 
-export default function StudioReels({items,viewerId,onShare,onChanged,onLoadMore,hasMore,loading}:{
-  items:Post[]; onShare:(id:string)=>void; viewerId:string; onChanged:(updated?:Post)=>void; onLoadMore:()=>void; hasMore:boolean; loading:boolean;
+export default function StudioReels({items,viewerId,tracking,onShare,onChanged,onLoadMore,hasMore,loading}:{
+  items:Post[]; tracking:boolean; onShare:(id:string)=>void; viewerId:string; onChanged:(updated?:Post)=>void; onLoadMore:()=>void; hasMore:boolean; loading:boolean;
 }) {
   const list=useRef<HTMLDivElement>(null);
   const [current,setCurrent]=useState(0);
@@ -52,7 +52,7 @@ export default function StudioReels({items,viewerId,onShare,onChanged,onLoadMore
       if(e.key==="ArrowDown"){e.preventDefault();move(current+1);}
       if(e.key==="ArrowUp"){e.preventDefault();move(current-1);}
     }}>
-      {items.map((p,index)=><div className="st-reel-item" data-reel key={p.id}><FeedCard onShare={onShare} post={p} own={p.author_id===viewerId} clipView activeClip={index===current} onChanged={onChanged}/></div>)}
+      {items.map((p,index)=><div className="st-reel-item" data-reel key={p.id}><FeedCard trackingViewer={tracking?viewerId:undefined} onShare={onShare} post={p} own={p.author_id===viewerId} clipView activeClip={index===current} onChanged={onChanged}/></div>)}
     </div>
     {hasMore&&<button type="button" className="st-button st-subtle st-load-more" disabled={loading} onClick={onLoadMore}>{loading?"Loading…":"Load more reels"}</button>}
   </section>;

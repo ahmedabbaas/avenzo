@@ -1,5 +1,6 @@
 "use client";
 
+import { observePlayback } from "./watch-player";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Camera, Heart, ImagePlus, Link2, MessageCircle, Send, Trash2, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -47,8 +48,12 @@ export function Avatar({person,compact=false}:{person?:Card|null;compact?:boolea
 export function Empty({icon:Icon,title,text,children}:{icon:LucideIcon;title:string;text:string;children?:ReactNode}){
   return <section className="st-empty"><span><Icon size={24} aria-hidden="true"/></span><h2>{title}</h2><p>{text}</p>{children}</section>;
 }
-function StudioVideo({src,active}:{src:string;active:boolean}){
+function StudioVideo({src,active,post,viewer}:{src:string;active:boolean;post:string;viewer?:string}){
   const video=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{
+    const element=video.current;
+    if(element && viewer)return observePlayback(element,post,viewer);
+  },[post,viewer,src]);
   const {media_autoplay_videos,data_saving_mode,use_less_mobile_data}=useRuntimePreferences();
   useEffect(()=>{
     const element=video.current;
@@ -59,14 +64,14 @@ function StudioVideo({src,active}:{src:string;active:boolean}){
       if(inView&&!document.hidden&&!reduced.matches){element.muted=true;void element.play().catch(()=>undefined);}
       else element.pause();
     };
-    const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;playback();},{threshold:0.64});
+    const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting&&entry.intersectionRatio>=.64;playback();},{threshold:0.64});
     observer.observe(element);
     document.addEventListener("visibilitychange",playback);
     return()=>{observer.disconnect();document.removeEventListener("visibilitychange",playback);element.pause();};
   },[src,active,media_autoplay_videos,data_saving_mode,use_less_mobile_data]);
   return <video ref={video} className="st-post-media" src={src} controls preload={data_saving_mode?"none":"metadata"} playsInline aria-label="AVENZO post video"/>;
 }
-export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;onShare?:(id:string)=>void;clipView?:boolean;activeClip?:boolean;onChanged:(updated?:Post)=>void}){
+export function FeedCard({post,own,trackingViewer,onShare,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;trackingViewer?:string;onShare?:(id:string)=>void;clipView?:boolean;activeClip?:boolean;onChanged:(updated?:Post)=>void}){
   const [comments,setComments]=useState<Comment[]|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -107,7 +112,7 @@ export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,on
     </header>
     {!media&&post.body&&<p className="st-post-copy">{post.body}</p>}
     {media&&(post.media_type==="video"?
-      <StudioVideo src={media} active={activeClip}/>:
+      <StudioVideo src={media} active={activeClip} post={post.id} viewer={own||post.kind==="moment"?undefined:trackingViewer}/>:
       // eslint-disable-next-line @next/next/no-img-element -- signed private URLs must not be cached by the Next image service.
       <img className="st-post-media" onDoubleClick={()=>{if(!post.liked)void run("like",{enabled:true});}} src={media} alt="Image attached to this post" loading="lazy" decoding="async"/>)}
     <footer className="st-post-actions">

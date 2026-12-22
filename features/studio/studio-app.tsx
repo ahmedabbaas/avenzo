@@ -1,9 +1,10 @@
 "use client";
 
+import { useRuntimePreferences } from "../settings/lib/runtime-preferences";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Grid3X3, Heart, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Eye, EyeOff, Grid3X3, Heart, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import AvenzoLoading from "../../components/avenzo-loading";
@@ -54,7 +55,20 @@ export default function StudioApp() {
   const [share,setShare]=useState<string|null>(null);
   const profileReels=params.get("tab")==="reels";
   const fromProfile=Boolean(post&&params.get("from")==="profile"&&person);
+  const {show_suggested_posts}=useRuntimePreferences();
+  const [paused,setPaused]=useState(()=>{
+    try{return localStorage.getItem("avenzo.pauseViewing")==="1";}catch{return false;}
+  });
+  useEffect(()=>{
+    const sync=(event:StorageEvent)=>{
+      if(event.key==="avenzo.pauseViewing")setPaused(event.newValue==="1");
+    };
+    window.addEventListener("storage",sync);
+    return ()=>window.removeEventListener("storage",sync);
+  },[]);
+  const tracking=show_suggested_posts&&!paused;
   const req=new URLSearchParams({view});
+  if(!tracking && (view==="home"||view==="clips"))req.set("watch","off");
   if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
   if(!post&&view==="profile"&&profileReels)req.set("tab","reels");
@@ -92,6 +106,16 @@ export default function StudioApp() {
       key,value:{...old.value,posts:old.value.posts?.map(p=>p.id===updated.id?updated:p)}
     });
   }
+
+  const watchControl=show_suggested_posts && viewer && <button type="button" className="st-icon st-watch-pref"
+    aria-label="Use viewing history on this device" aria-pressed={tracking}
+    title={tracking?"Pause viewing history":"Resume viewing history"}
+    onClick={()=>{
+      try{localStorage.setItem("avenzo.pauseViewing",paused?"0":"1");}
+      catch{setNotice("Could not save your viewing preference.");return;}
+      setPaused(!paused);
+      setNotice(paused?"Viewing history resumed on this device.":"Viewing history paused on this device. Likes and saves still shape For you.");
+    }}>{tracking?<Eye size={18}/>:<EyeOff size={18}/>}</button>;
 
   async function act(action:string,target:string) {
     if(writing)return;
@@ -175,11 +199,13 @@ export default function StudioApp() {
               <Link href="/home?feed=following" scroll={false} aria-current={feed==="following"?"page":undefined}>
                 <UsersRound size={16} aria-hidden="true"/> Following
               </Link>
+              {watchControl}
             </nav>
           </>}
           {view==="clips"&&!post&&<nav className="st-feed-nav" aria-label="Reel order">
             <Link href={studioLink("clips")} scroll={false} aria-current={!latest?"page":undefined}>For you</Link>
             <Link href={studioLink("clips")+"&sort=latest"} scroll={false} aria-current={latest?"page":undefined}>Latest</Link>
+            {watchControl}
           </nav>}
           {view==="saved"&&!post&&<nav className="st-feed-nav st-profile-tabs" aria-label="Personal collection">
             <Link href={studioLink("saved")} aria-current={!liked?"page":undefined}><Bookmark size={16}/> Saved</Link>
@@ -198,7 +224,7 @@ export default function StudioApp() {
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
            </div>
            :discoverView ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
-           :view==="clips"&&!post ? <StudioReels onShare={setShare} items={data.posts??[]} viewerId={data.viewer.id} onChanged={updateCard} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
+           :view==="clips"&&!post ? <StudioReels tracking={tracking} onShare={setShare} items={data.posts??[]} viewerId={data.viewer.id} onChanged={updateCard} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="profile"&&!post&&data.person ? <div className="st-stack">
              <StudioProfileGrid person={data.person} own={own} reels={profileReels} posts={data.posts??[]} actions={own?<Link className="st-button st-subtle" href="/settings">Settings</Link>:<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act(relation?"unfollow":"follow",data.person!.id)}>{relation?(relation.approved?"Unfollow":"Cancel request"):"Follow"}</button><Link className="st-button st-subtle" href={studioLink("messages",data.person.id)}>Message</Link><button className="st-button st-subtle" disabled={writing} onClick={()=>{if(window.confirm("Block this profile?"))void act("block",data.person!.id);}}>Block</button></div>}/>
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
@@ -209,7 +235,7 @@ export default function StudioApp() {
               {data.activity?.filter(a=>participant(a.user_id)).map(a=>{const p=participant(a.user_id)!;return <article className="st-person" key={a.post_id+a.user_id}><Link href={"/home?post="+a.post_id}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>liked your post</small></span></Link></article>;})}
              </div>
            : <div className={"st-stack"+(homeFeed&&data.posts?.length?" st-board-feed":"")}>
-               {data.posts?.length? data.posts.map(p=><FeedCard onShare={setShare} key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={updateCard}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
+               {data.posts?.length? data.posts.map(p=><FeedCard trackingViewer={tracking&&view==="home"?data.viewer.id:undefined} onShare={setShare} key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={updateCard}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
                  title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":liked?"No likes yet":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
                  text={post||view==="profile"&&!data.person?"It may be private or no longer available.":liked?"Posts and reels you like will appear here.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>
                  {view==="home"&&!post&&<Link className="st-button st-subtle" href={studioLink("discover")}>Discover people <ArrowRight size={15}/></Link>}

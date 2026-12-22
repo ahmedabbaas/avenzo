@@ -421,3 +421,4 @@
   .studio-web .st-feed-nav[aria-label="Feed type"]{justify-content:space-between;gap:6px}
   .studio-web .st-feed-nav[aria-label="Feed type"] svg{display:none}
 }
+.studio-web .st-feed-nav .st-watch-pref{margin-inline-start:auto;align-self:center;min-width:44px;min-height:44px;color:var(--st-muted);background:transparent;border:0}
