@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
+import { historyFor, rankingSurface, recommend } from "../../../features/studio/recommendations";
 import { interact } from "../../../features/studio/social-service";
 import { socialPage, cleanText, isStudioView, ownStudioMedia, STUDIO_BUCKET, studioUuid } from "../../../features/studio/contract";
 import type { Card, Post, Snapshot } from "../../../features/studio/contract";
@@ -152,14 +153,18 @@ export async function GET(request: Request) {
     if (before && beforeId) {
       posts=posts.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
     } else if (beforeDate) posts=posts.lt("created_at",beforeDate.toISOString());
-    const [rows,moments]=await Promise.all([
+    const surface=rankingSurface(view,q);
+    const [rows,moments,history]=await Promise.all([
       posts.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(post?1:pageSize+1).then(r=>dataOf<Row[]>(r)),
       view==="home"&&!post&&!before ? db.from("studio_posts").select(selectPost).eq("kind","moment")
         .gt("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(12).then(dataOf) : [],
+      surface ? historyFor(db,viewer.id) : null,
     ]);
     const {items:feed,nextBefore,nextBeforeId}=socialPage(rows??[],pageSize);
     const decorated=await decorate(db,[...feed,...(moments??[])],viewer.id);
-    result.posts=decorated.slice(0,feed.length);result.moments=decorated.slice(feed.length);
+    const page=decorated.slice(0,feed.length);
+    result.posts=surface && history ? recommend(page,surface,history,viewer.id,Date.now()) : page;
+    result.moments=decorated.slice(feed.length);
     result.nextBefore=nextBefore;
     result.nextBeforeId=nextBeforeId;
     return response(result);

@@ -13,6 +13,7 @@ export type PostKind = "post" | "moment" | "clip";
 export type Card = { id: string; username: string; display_name: string | null; avatar_url: string | null };
 export type Person = Card & { bio: string | null; is_private: boolean };
 export type Post = {
+  recommendation?: string;
   id: string; author_id: string; kind: PostKind; body: string; media_type: "image" | "video" | null;
   media_url: string | null; created_at: string; author: Card | null;
   liked: boolean; saved: boolean; likeCount: number; commentCount: number;
