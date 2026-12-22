@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import AvenzoLoading from "../../components/avenzo-loading";
 import { isStudioView, studioUuid } from "./contract";
-import type { Person, PostKind, Snapshot, StudioView } from "./contract";
+import type { Person, Post, PostKind, Snapshot, StudioView } from "./contract";
 import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
 import StudioInbox, { FindRecipient } from "./studio-inbox";
 import StudioMomentTray from "./studio-moment-tray";
@@ -48,6 +48,7 @@ export default function StudioApp() {
   const discoverMedia=discoverView&&params.get("tab")!=="people"&&!search;
   const fromDiscover=Boolean(post&&params.get("from")==="discover");
   const inboxView=view==="messages"&&!post;
+  const latest=!post && (view==="clips" || (view==="home" && feed!=="following")) && params.get("sort")==="latest";
   const homeFeed=view==="home"&&!post;
   const liked=view==="saved"&&!post&&params.get("tab")==="liked";
   const [share,setShare]=useState<string|null>(null);
@@ -57,6 +58,7 @@ export default function StudioApp() {
   if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
   if(!post&&view==="profile"&&profileReels)req.set("tab","reels");
+  if(latest)req.set("sort","latest");
   if(liked)req.set("tab","liked");
   if(discoverMedia)req.set("tab","media");
   if(search)req.set("q",search);
@@ -81,6 +83,15 @@ export default function StudioApp() {
   const title=post?(data?.posts?.[0]?.kind==="moment"?"Moment":"Post"):nav.find(x=>x.id===view)?.label??"Home";
   const startKind = view==="clips"?"clip":view==="moments"?"moment":"post";
   const onChanged=useCallback(()=>{ refresh(); },[refresh]);
+
+  // Keep the active reel and every loaded page in place after a confirmed
+  // interaction. The server uses the new preference on the next request.
+  function updateCard(updated?: Post) {
+    if (!updated || post || (view!=="home" && view!=="clips")) return refresh();
+    setLoaded(old=>old.key!==key||!old.value?old:{
+      key,value:{...old.value,posts:old.value.posts?.map(p=>p.id===updated.id?updated:p)}
+    });
+  }
 
   async function act(action:string,target:string) {
     if(writing)return;
@@ -157,14 +168,19 @@ export default function StudioApp() {
           {view==="home"&&!post&&<>
             {data&&viewer&&<StudioMomentTray viewer={viewer} moments={data.moments??[]} onCreate={()=>setComposer("moment")}/>}
             <nav className="st-feed-nav" aria-label="Feed type">
-              <Link href="/home" scroll={false} aria-current={feed==="discover"?"page":undefined}>
+              <Link href="/home" scroll={false} aria-current={feed==="discover"&&!latest?"page":undefined}>
                 <Compass size={16} aria-hidden="true"/> For you
               </Link>
+              <Link href="/home?sort=latest" scroll={false} aria-current={latest?"page":undefined}>Latest</Link>
               <Link href="/home?feed=following" scroll={false} aria-current={feed==="following"?"page":undefined}>
                 <UsersRound size={16} aria-hidden="true"/> Following
               </Link>
             </nav>
           </>}
+          {view==="clips"&&!post&&<nav className="st-feed-nav" aria-label="Reel order">
+            <Link href={studioLink("clips")} scroll={false} aria-current={!latest?"page":undefined}>For you</Link>
+            <Link href={studioLink("clips")+"&sort=latest"} scroll={false} aria-current={latest?"page":undefined}>Latest</Link>
+          </nav>}
           {view==="saved"&&!post&&<nav className="st-feed-nav st-profile-tabs" aria-label="Personal collection">
             <Link href={studioLink("saved")} aria-current={!liked?"page":undefined}><Bookmark size={16}/> Saved</Link>
             <Link href={studioLink("saved")+"&tab=liked"} aria-current={liked?"page":undefined}><Heart size={16}/> Liked</Link>
@@ -182,7 +198,7 @@ export default function StudioApp() {
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
            </div>
            :discoverView ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
-           :view==="clips"&&!post ? <StudioReels onShare={setShare} items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
+           :view==="clips"&&!post ? <StudioReels onShare={setShare} items={data.posts??[]} viewerId={data.viewer.id} onChanged={updateCard} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="profile"&&!post&&data.person ? <div className="st-stack">
              <StudioProfileGrid person={data.person} own={own} reels={profileReels} posts={data.posts??[]} actions={own?<Link className="st-button st-subtle" href="/settings">Settings</Link>:<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act(relation?"unfollow":"follow",data.person!.id)}>{relation?(relation.approved?"Unfollow":"Cancel request"):"Follow"}</button><Link className="st-button st-subtle" href={studioLink("messages",data.person.id)}>Message</Link><button className="st-button st-subtle" disabled={writing} onClick={()=>{if(window.confirm("Block this profile?"))void act("block",data.person!.id);}}>Block</button></div>}/>
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
@@ -193,7 +209,7 @@ export default function StudioApp() {
               {data.activity?.filter(a=>participant(a.user_id)).map(a=>{const p=participant(a.user_id)!;return <article className="st-person" key={a.post_id+a.user_id}><Link href={"/home?post="+a.post_id}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>liked your post</small></span></Link></article>;})}
              </div>
            : <div className={"st-stack"+(homeFeed&&data.posts?.length?" st-board-feed":"")}>
-               {data.posts?.length? data.posts.map(p=><FeedCard onShare={setShare} key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
+               {data.posts?.length? data.posts.map(p=><FeedCard onShare={setShare} key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={updateCard}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
                  title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":liked?"No likes yet":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
                  text={post||view==="profile"&&!data.person?"It may be private or no longer available.":liked?"Posts and reels you like will appear here.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>
                  {view==="home"&&!post&&<Link className="st-button st-subtle" href={studioLink("discover")}>Discover people <ArrowRight size={15}/></Link>}

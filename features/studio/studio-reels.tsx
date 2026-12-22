@@ -6,7 +6,7 @@ import type { Post } from "./contract";
 import { Empty, FeedCard } from "./studio-parts";
 
 export default function StudioReels({items,viewerId,onShare,onChanged,onLoadMore,hasMore,loading}:{
-  items:Post[]; onShare:(id:string)=>void; viewerId:string; onChanged:()=>void; onLoadMore:()=>void; hasMore:boolean; loading:boolean;
+  items:Post[]; onShare:(id:string)=>void; viewerId:string; onChanged:(updated?:Post)=>void; onLoadMore:()=>void; hasMore:boolean; loading:boolean;
 }) {
   const list=useRef<HTMLDivElement>(null);
   const [current,setCurrent]=useState(0);

@@ -412,3 +412,12 @@
  .studio-web .st-mobile-quick a{min-height:40px}
  .studio-web input,.studio-web textarea{font-size:16px}
 }
+
+.studio-web .st-reason{font-weight:550;color:var(--st-muted)}
+.studio-web .st-post-head small{overflow-wrap:anywhere}
+.studio-web .st-feed-nav[aria-label="Feed type"] a,
+.studio-web .st-feed-nav[aria-label="Reel order"] a{display:inline-flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box}
+@media(max-width:480px){
+  .studio-web .st-feed-nav[aria-label="Feed type"]{justify-content:space-between;gap:6px}
+  .studio-web .st-feed-nav[aria-label="Feed type"] svg{display:none}
+}

@@ -66,7 +66,7 @@ function StudioVideo({src,active}:{src:string;active:boolean}){
   },[src,active,media_autoplay_videos,data_saving_mode,use_less_mobile_data]);
   return <video ref={video} className="st-post-media" src={src} controls preload={data_saving_mode?"none":"metadata"} playsInline aria-label="AVENZO post video"/>;
 }
-export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;onShare?:(id:string)=>void;clipView?:boolean;activeClip?:boolean;onChanged:()=>void}){
+export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;onShare?:(id:string)=>void;clipView?:boolean;activeClip?:boolean;onChanged:(updated?:Post)=>void}){
   const [comments,setComments]=useState<Comment[]|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -83,7 +83,14 @@ export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,on
   async function run(action:string,extra:object={}){
     if(busy)return false;
     setBusy(true);setWarning("");
-    try{await studioSend({action,post:post.id,...extra});onChanged();return true;}
+    try{
+      await studioSend({action,post:post.id,...extra});
+      if(action==="like")onChanged({...post,liked:!post.liked,likeCount:Math.max(0,post.likeCount+(post.liked?-1:1))});
+      else if(action==="save")onChanged({...post,saved:!post.saved});
+      else if(action==="comment")onChanged({...post,commentCount:post.commentCount+1});
+      else onChanged();
+      return true;
+    }
     catch(e){setWarning((e as Error).message);return false;}
     finally{setBusy(false);}
   }
@@ -94,7 +101,7 @@ export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,on
   const media=storageUrl(post.media_url);
   return <article className={"st-post"+(clipView?" st-clip-card":"")}>
     <header className="st-post-head">
-      <Link href={"/home?view=profile&person="+post.author_id}><Avatar person={post.author}/><span><strong>{display(post.author)}</strong><small suppressHydrationWarning>{post.author?"@"+post.author.username+" · ":""}{relativeTime(post.created_at)}</small></span></Link>
+      <Link href={"/home?view=profile&person="+post.author_id}><Avatar person={post.author}/><span><strong>{display(post.author)}</strong><small suppressHydrationWarning>{post.author?"@"+post.author.username+" · ":""}{relativeTime(post.created_at)}{post.recommendation&&<span className="st-reason"> · {post.recommendation}</span>}</small></span></Link>
       {post.kind!=="post"&&<span className="st-chip">{post.kind==="clip"?"Reel":"Moment"}</span>}
       {own&&<button type="button" className="st-icon st-remove" disabled={busy} aria-label="Delete post" onClick={()=>{if(window.confirm("Delete this post?"))void run("deletePost");}}><Trash2 size={16}/></button>}
     </header>
