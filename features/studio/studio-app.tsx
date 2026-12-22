@@ -3,14 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Grid3X3, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Grid3X3, Heart, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import AvenzoLoading from "../../components/avenzo-loading";
 import { isStudioView, studioUuid } from "./contract";
 import type { Person, PostKind, Snapshot, StudioView } from "./contract";
 import { Avatar, Composer, Empty, FeedCard, studioGet, studioSend, useRefresh } from "./studio-parts";
-import StudioInbox from "./studio-inbox";
+import StudioInbox, { FindRecipient } from "./studio-inbox";
 import StudioMomentTray from "./studio-moment-tray";
 import StudioReels from "./studio-reels";
 import StudioProfileGrid from "./studio-profile-grid";
@@ -49,12 +49,15 @@ export default function StudioApp() {
   const fromDiscover=Boolean(post&&params.get("from")==="discover");
   const inboxView=view==="messages"&&!post;
   const homeFeed=view==="home"&&!post;
+  const liked=view==="saved"&&!post&&params.get("tab")==="liked";
+  const [share,setShare]=useState<string|null>(null);
   const profileReels=params.get("tab")==="reels";
   const fromProfile=Boolean(post&&params.get("from")==="profile"&&person);
   const req=new URLSearchParams({view});
   if(person&&!inboxView)req.set("person",person);
   if(post)req.set("post",post);
   if(!post&&view==="profile"&&profileReels)req.set("tab","reels");
+  if(liked)req.set("tab","liked");
   if(discoverMedia)req.set("tab","media");
   if(search)req.set("q",search);
   if(view==="home")req.set("feed",feed);
@@ -91,8 +94,9 @@ export default function StudioApp() {
     setMoreBusy(true);
     try{
       const q=new URLSearchParams(key);q.set("before",data.nextBefore);
+      if(data.nextBeforeId)q.set("beforeId",data.nextBeforeId);
       const page=await studioGet(q.toString());
-      setLoaded(old=>old.key!==key||!old.value?old:{key,value:{...old.value,nextBefore:page.nextBefore,
+      setLoaded(old=>old.key!==key||!old.value||old.value.nextBeforeId!==data.nextBeforeId?old:{key,value:{...old.value,nextBefore:page.nextBefore,nextBeforeId:page.nextBeforeId,
         posts:[...(old.value.posts??[]),...(page.posts??[]).filter(p=>!old.value?.posts?.some(x=>x.id===p.id))]}});
     }catch(e){setNotice((e as Error).message);}finally{setMoreBusy(false);}
   }
@@ -161,6 +165,10 @@ export default function StudioApp() {
               </Link>
             </nav>
           </>}
+          {view==="saved"&&!post&&<nav className="st-feed-nav st-profile-tabs" aria-label="Personal collection">
+            <Link href={studioLink("saved")} aria-current={!liked?"page":undefined}><Bookmark size={16}/> Saved</Link>
+            <Link href={studioLink("saved")+"&tab=liked"} aria-current={liked?"page":undefined}><Heart size={16}/> Liked</Link>
+          </nav>}
           {discoverView&&<nav className="st-feed-nav st-profile-tabs" aria-label="Discover type">
             <Link href={studioLink("discover")} aria-current={discoverMedia?"page":undefined}><Grid3X3 size={16} aria-hidden="true"/> Media</Link>
             <Link href={studioLink("discover")+"&tab=people"+(search?"&q="+encodeURIComponent(search):"")} aria-current={!discoverMedia?"page":undefined}><UsersRound size={16} aria-hidden="true"/> People</Link>
@@ -174,7 +182,7 @@ export default function StudioApp() {
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
            </div>
            :discoverView ? <div className="st-stack">{data.people?.length ? data.people.map(personLine) : <Empty icon={Search} title="No people found" text="Try a different display name or username."/>}</div>
-           :view==="clips"&&!post ? <StudioReels items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
+           :view==="clips"&&!post ? <StudioReels onShare={setShare} items={data.posts??[]} viewerId={data.viewer.id} onChanged={onChanged} hasMore={Boolean(data.nextBefore)} onLoadMore={next} loading={moreBusy}/>
            :view==="profile"&&!post&&data.person ? <div className="st-stack">
              <StudioProfileGrid person={data.person} own={own} reels={profileReels} posts={data.posts??[]} actions={own?<Link className="st-button st-subtle" href="/settings">Settings</Link>:<div className="st-inline"><button className="st-button st-primary" disabled={writing} onClick={()=>act(relation?"unfollow":"follow",data.person!.id)}>{relation?(relation.approved?"Unfollow":"Cancel request"):"Follow"}</button><Link className="st-button st-subtle" href={studioLink("messages",data.person.id)}>Message</Link><button className="st-button st-subtle" disabled={writing} onClick={()=>{if(window.confirm("Block this profile?"))void act("block",data.person!.id);}}>Block</button></div>}/>
              {data.nextBefore&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
@@ -185,9 +193,9 @@ export default function StudioApp() {
               {data.activity?.filter(a=>participant(a.user_id)).map(a=>{const p=participant(a.user_id)!;return <article className="st-person" key={a.post_id+a.user_id}><Link href={"/home?post="+a.post_id}><Avatar person={p}/><span><strong>{p.display_name||p.username}</strong><small>liked your post</small></span></Link></article>;})}
              </div>
            : <div className={"st-stack"+(homeFeed&&data.posts?.length?" st-board-feed":"")}>
-               {data.posts?.length? data.posts.map(p=><FeedCard key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
-                 title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
-                 text={post||view==="profile"&&!data.person?"It may be private or no longer available.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>
+               {data.posts?.length? data.posts.map(p=><FeedCard onShare={setShare} key={p.id} post={p} own={p.author_id===data.viewer.id} onChanged={onChanged}/>) : <Empty icon={view==="saved"?Bookmark:view==="moments"?Sparkles:Home}
+                 title={post?"Post unavailable":view==="profile"&&!data.person?"Profile unavailable":liked?"No likes yet":view==="saved"?"Nothing saved yet":view==="moments"?"No active moments":"Nothing in this feed yet"}
+                 text={post||view==="profile"&&!data.person?"It may be private or no longer available.":liked?"Posts and reels you like will appear here.":view==="saved"?"Save something you want to see again.":view==="home"&&feed==="following"?"Follow people to see their posts here.":"New content will appear here as people share it."}>
                  {view==="home"&&!post&&<Link className="st-button st-subtle" href={studioLink("discover")}>Discover people <ArrowRight size={15}/></Link>}
                </Empty>}
                {data.nextBefore&&!post&&<button className="st-button st-subtle st-load-more" onClick={next} disabled={moreBusy}>{moreBusy?"Loading…":"Show more"}</button>}
@@ -203,6 +211,7 @@ export default function StudioApp() {
       </div>
       <nav className="st-mobile-nav" aria-label="Mobile navigation">{mobileNav.map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
 
+      {share&&viewer&&<FindRecipient viewer={viewer.id} post={share} close={()=>setShare(null)}/>}
       {composer&&viewer&&<Composer viewer={viewer} startingKind={composer} onClose={()=>setComposer(null)} onSent={(kind)=>{setComposer(null);if(kind==="clip"&&view!=="clips")router.push(studioLink("clips"));else if(kind==="moment"&&view!=="moments")router.push(studioLink("moments"));else if(kind==="post"&&view!=="home")router.push("/home");else refresh();}}/>}
     </div>
   );

@@ -66,7 +66,7 @@ function StudioVideo({src,active}:{src:string;active:boolean}){
   },[src,active,media_autoplay_videos,data_saving_mode,use_less_mobile_data]);
   return <video ref={video} className="st-post-media" src={src} controls preload={data_saving_mode?"none":"metadata"} playsInline aria-label="AVENZO post video"/>;
 }
-export function FeedCard({post,own,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;clipView?:boolean;activeClip?:boolean;onChanged:()=>void}){
+export function FeedCard({post,own,onShare,clipView=false,activeClip=clipView,onChanged}:{post:Post;own:boolean;onShare?:(id:string)=>void;clipView?:boolean;activeClip?:boolean;onChanged:()=>void}){
   const [comments,setComments]=useState<Comment[]|null>(null);
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -106,6 +106,7 @@ export function FeedCard({post,own,clipView=false,activeClip=clipView,onChanged}
     <footer className="st-post-actions">
       <button aria-label={post.liked?"Unlike":"Like"} aria-pressed={post.liked} className="st-icon st-likes" disabled={busy} onClick={()=>run("like",{enabled:!post.liked})}><Heart size={19}/><span>{post.likeCount}</span></button>
       <button className="st-icon" aria-expanded={open} aria-label="Comments" onClick={()=>{setOpen(!open); if(!open)void commentsNow();}}><MessageCircle size={18}/><span>{post.commentCount}</span></button>
+      {onShare&&post.kind!=="moment"&&<button type="button" className="st-icon" aria-label="Send in chat" aria-haspopup="dialog" onClick={()=>onShare(post.id)}><Send size={18}/></button>}
       <button type="button" className="st-icon" aria-label="Copy post link" title={copied?"Copied":"Copy link"} onClick={copyLink}><Link2 size={18}/><span className="st-action-label" role="status">{copied?"Copied":""}</span></button>
       <button className="st-icon st-save" aria-label={post.saved?"Remove from saved":"Save post"} aria-pressed={post.saved} disabled={busy} onClick={()=>run("save",{enabled:!post.saved})}><Bookmark size={18}/></button>
     </footer>

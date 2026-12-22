@@ -8,6 +8,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Avatar, studioGet, studioSend, useRefresh } from "./studio-parts";
+import { sharedPostPath } from "./contract";
 import type { Card, Message, Snapshot } from "./contract";
 import "../../app/avenzo-studio-inbox.css";
 
@@ -87,7 +88,7 @@ export default function StudioInbox({ data, error, person, onChanged }:
         {results.map(({ card, message }) =>
           <Link className="st-im-row" aria-current={person === card.id ? "page" : undefined} key={card.id} href={messageUrl(card.id)}>
             <Avatar person={card}/>
-            <span className="st-im-row-text"><strong>{name(card)}</strong><small>{message.sender_id === data?.viewer.id ? "You: " : ""}{message.body}</small></span>
+            <span className="st-im-row-text"><strong>{name(card)}</strong><small>{message.sender_id === data?.viewer.id ? "You: " : ""}{sharedPostPath(message.body) ? "Shared a post" : message.body}</small></span>
             <time dateTime={message.created_at} suppressHydrationWarning>{previewTime(message.created_at)}</time>
           </Link>
         )}
@@ -219,6 +220,7 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
         {!messages.length ? <InboxState title="Say hello"><p>Send the first message to {name(other)}.</p></InboxState> :
           <ol className="st-im-log" aria-label="Messages">
             {messages.map((message, index) => {
+              const shared = sharedPostPath(message.body);
               const self = message.sender_id === latest.viewer.id;
               const prev = messages[index - 1];
               const next = messages[index + 1];
@@ -230,7 +232,7 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
                 <div className="st-im-packet">
                   {!self && <div className="st-im-peer-slot">{!sameRun && <Avatar person={other} compact/>}</div>}
                   <div className="st-im-message">
-                    <span className="st-im-sr">{self ? "You" : name(other)}: </span><p>{message.body}</p>
+                    <span className="st-im-sr">{self ? "You" : name(other)}: </span><p>{shared ? <Link className="st-shared-link" href={shared}><ArrowUp size={16} aria-hidden="true"/> Open shared post</Link> : message.body}</p>
                     {!sameRun && <time dateTime={message.created_at}>{clock(message.created_at)}</time>}
                   </div>
                 </div>
@@ -253,7 +255,21 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
   </section>;
 }
 
-function FindRecipient({ viewer, close }: { viewer?: string; close: () => void }) {
+export function FindRecipient({ viewer, close, post }: { viewer?: string; close: () => void; post?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<Card|null>(null);
+  const [problem, setProblem] = useState("");
+  async function sendTo(person: Card) {
+    if (!post || busy || sent) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await studioSend({ action:"share", person:person.id, post });
+      setSent(person);
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally { setBusy(false); }
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [term, setTerm] = useState("");
@@ -275,17 +291,29 @@ function FindRecipient({ viewer, close }: { viewer?: string; close: () => void }
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query, viewer]);
   const visible = query && query === search.key ? search : undefined;
-  return <dialog className="st-im-dialog" ref={dialog} aria-labelledby="st-im-recipient-title" onCancel={e => { e.preventDefault(); close(); }}>
-    <header><h2 id="st-im-recipient-title">New message</h2><button type="button" className="st-im-icon" aria-label="Close new message" onClick={close}><X size={20}/></button></header>
+  return <dialog className="st-im-dialog" ref={dialog} aria-labelledby="st-im-recipient-title" onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
+    <header><h2 id="st-im-recipient-title">{post?"Send in chat":"New message"}</h2><button type="button" disabled={busy} className="st-im-icon" aria-label="Close new message" onClick={close}><X size={20}/></button></header>
+    {sent ? <div className="st-share-sent">
+      <strong role="status">Sent to @{sent.username}</strong>
+      <Link className="st-button st-primary" href={messageUrl(sent.id)} onClick={close}>Open chat</Link>
+    </div> : <>
+    {post && <p className="st-share-note">Only people with access can open this post.</p>}
+    {problem && <p className="st-im-error" role="alert">{problem}</p>}
     <label className="st-im-find"><Search size={16} aria-hidden="true"/>
-      <input value={term} onChange={e => setTerm(e.target.value)} type="search" aria-label="Find a person" placeholder="Enter a name or @username" ref={field} maxLength={64}/>
+      <input value={term} disabled={busy} onChange={e => {setTerm(e.target.value);setProblem("");}} type="search" aria-label="Find a person" placeholder="Enter a name or @username" ref={field} maxLength={64}/>
     </label>
     <div className="st-im-rows">
       {!query ? <p className="st-im-dialog-note">Search to find someone on AVENZO.</p>
         : !visible ? <InboxState icon={LoaderCircle} busy title="Searching…"/>
         : visible.error ? <InboxState icon={CircleAlert} alert title="Search unavailable"><p>{visible.error}</p></InboxState>
-        : visible.people?.length ? visible.people.map(person => <Link className="st-im-row" key={person.id} href={messageUrl(person.id)} onClick={close}><Avatar person={person}/><span className="st-im-row-text"><strong>{name(person)}</strong><small>@{person.username}</small></span></Link>)
+        : visible.people?.length ? visible.people.map(person => {
+            const label = <><Avatar person={person} compact/><span className="st-im-row-text"><strong>{name(person)}</strong><small>@{person.username}</small></span></>;
+            return post
+              ? <button type="button" className="st-im-row st-share-row" key={person.id} disabled={busy} onClick={()=>sendTo(person)}>{label}<span>Send</span></button>
+              : <Link className="st-im-row" key={person.id} href={messageUrl(person.id)} onClick={close}>{label}</Link>;
+          })
         : <InboxState icon={Search} title="No people found"><p>Try a different name or username.</p></InboxState>}
     </div>
+    </>}
   </dialog>;
 }

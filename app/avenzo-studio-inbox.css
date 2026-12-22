@@ -1,9 +1,11 @@
 /* Messages workspace: deliberately isolated from the rest of the Studio surfaces. */
-.st-im{
+.st-im,.st-im-dialog{
   --im-panel:var(--st-card);--im-ink:var(--st-ink);--im-muted:var(--st-muted);
   --im-line:var(--st-line);--im-rest:var(--st-bg);--im-soft:var(--st-soft);
   --im-accent:var(--st-primary);--im-on-accent:var(--st-primary-ink);
   --im-body:color-mix(in srgb,var(--im-panel) 90%,var(--im-rest));
+}
+.st-im{
   display:grid;grid-template-columns:minmax(230px,32%) minmax(0,1fr);
   width:100%;height:max(500px,calc(100dvh - var(--st-bar-height) - 61px));min-width:0;
   border:1px solid var(--im-line);border-radius:var(--st-radius);background:var(--im-panel);
@@ -131,4 +133,16 @@
   .st-im-timeline{padding-inline:9px}
   .st-im-form{padding-inline:8px}
   .st-im-find input{font-size:16px}
+}
+
+.st-share-row{width:100%;background:transparent;font:inherit;text-align:start;cursor:pointer}
+.st-share-row>span:last-child{margin-inline-start:auto;border-radius:999px;padding:8px 14px;background:var(--im-accent);color:var(--im-on-accent);font-size:13px;font-weight:700}
+.st-share-row:disabled{opacity:.6;cursor:wait}
+.st-share-note{margin:0 17px 14px;color:var(--im-muted);font-size:13px}
+.st-share-sent{display:grid;gap:18px;text-align:center;overflow-wrap:anywhere;padding:20px}
+.st-im-message .st-shared-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.st-shared-link svg{transform:rotate(45deg)}
+@media(max-width:420px){
+  .studio-web .st-post-actions{gap:2px;flex-wrap:wrap}
+  .studio-web .st-post-actions button{padding-inline:5px}
 }
