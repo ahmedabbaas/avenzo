@@ -1,3 +1,4 @@
+import { metrics, recordWatch, watchCookie, watchHistory, ttl } from "../../../features/studio/playback";
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 import { historyFor, rankingSurface, recommend } from "../../../features/studio/recommendations";
@@ -9,6 +10,9 @@ import { verifyStudioMediaHeader } from "../../../features/studio/media-verifica
 export const dynamic = "force-dynamic";
 const options = { "Cache-Control": "private, no-store" };
 const pageSize = 24;
+function playbackCookie(request: Request) {
+  return request.headers.get("cookie")?.split(/; */).find(pair=>pair.startsWith(watchCookie+"="))?.slice(watchCookie.length+1)??"";
+}
 const cursorTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 type DB = Awaited<ReturnType<typeof createClient>>;
 type Row = Omit<Post, "media_url" | "author" | "liked" | "saved" | "likeCount" | "commentCount"> & {
@@ -154,16 +158,17 @@ export async function GET(request: Request) {
       posts=posts.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
     } else if (beforeDate) posts=posts.lt("created_at",beforeDate.toISOString());
     const surface=rankingSurface(view,q);
-    const [rows,moments,history]=await Promise.all([
+    const [rows,moments,history,observations]=await Promise.all([
       posts.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(post?1:pageSize+1).then(r=>dataOf<Row[]>(r)),
       view==="home"&&!post&&!before ? db.from("studio_posts").select(selectPost).eq("kind","moment")
         .gt("created_at",new Date(Date.now()-86400000).toISOString()).order("created_at",{ascending:false}).limit(12).then(dataOf) : [],
       surface ? historyFor(db,viewer.id) : null,
+      surface && q.get("watch")!=="off" ? watchHistory(db,viewer.id,playbackCookie(request)) : [],
     ]);
     const {items:feed,nextBefore,nextBeforeId}=socialPage(rows??[],pageSize);
     const decorated=await decorate(db,[...feed,...(moments??[])],viewer.id);
     const page=decorated.slice(0,feed.length);
-    result.posts=surface && history ? recommend(page,surface,history,viewer.id,Date.now()) : page;
+    result.posts=surface && history ? recommend(page,surface,history,viewer.id,Date.now(),observations) : page;
     result.moments=decorated.slice(feed.length);
     result.nextBefore=nextBefore;
     result.nextBeforeId=nextBeforeId;
@@ -195,6 +200,16 @@ export async function POST(request: Request) {
     const session=await account();
     if (session.denied) return session.denied;
     const {db,viewer}=session;const user=viewer.id; const {action,post,person}=input;
+    if (action==="watch") {
+      const sample=metrics(input);
+      if(!studioUuid(post)||!sample||input.viewer!==user)return response({error:"Invalid viewing session."},400);
+      const cookie=await recordWatch(db,user,post,sample,playbackCookie(request));
+      const result=response({ok:true});
+      if(cookie || playbackCookie(request))result.cookies.set(watchCookie,cookie??"",{
+        path:"/api/studio",httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",maxAge:cookie?ttl:0
+      });
+      return result;
+    }
     if (action==="publish") {
       const {kind,mediaPath,mediaType}=input; const body=cleanText(input.body,1200);
       if ((kind!=="post"&&kind!=="clip"&&kind!=="moment")||body===null||(!body&&!mediaPath)||

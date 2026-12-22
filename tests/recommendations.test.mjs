@@ -67,3 +67,63 @@ test("history is viewer-scoped, excludes duplicate comments and tolerates failed
   assert.deepEqual([...h.follows],["friend"]);
   assert.deepEqual(h.events.map(e=>e.weight),[2,1.4]);
 });
+
+import { fitPlayback } from "../features/studio/recommendations.ts";
+import { metrics,pack,unpack,recordWatch,watchHistory } from "../features/studio/playback.ts";
+const video=(id,author=id,body="#sky")=>({...post(id,author,body),media_type:"video"});
+const sample=(id,ms,exited=true)=>({
+  item:video(id),post_id:id,watched_ms:ms,covered_ms:ms,duration_ms:10000,exited,updated_at:date()
+});
+test("viewer-specific logistic model learns positive and negative preferences on unseen videos",()=>{
+  const candidate=video("unseen");
+  const finish=fitPlayback([sample("1",9500)],now);
+  const skip=fitPlayback([sample("1",900)],now);
+  assert.ok(finish(candidate)>0 && skip(candidate)<0);
+  assert.ok(finish(video("other","1","#other"))>0);
+  assert.equal(fitPlayback([],now)(candidate),0);
+  assert.equal(finish({...candidate,media_type:"image"}),0);
+  assert.equal(fitPlayback([sample("1",900,false)],now)(candidate),0);
+  assert.ok(finish(video("1"))<finish(candidate));
+});
+test("watch time changes predictions for the same coverage, old observations fade",()=>{
+  const base=sample("1",6000);
+  const value=row=>fitPlayback([row],now)(video("2"));
+  assert.ok(value({...base,watched_ms:20000})>value(base));
+  assert.ok(value({...sample("1",9500),updated_at:date(600)})<value(sample("1",9500)));
+});
+test("ranking uses learned affinity in both surfaces without changing the candidate set",()=>{
+  for(const surface of ["home","clips"]){
+    const items=[video("a","a","#sea"),video("b")];
+    const result=recommend(items,surface,history(),"me",now,[sample("1",10000)]);
+    assert.deepEqual(result.map(p=>p.id),["b","a"]);
+    assert.equal(result[0].recommendation,"Based on your viewing");
+  }
+});
+const uuid=i=>"aaaaaaaa-aaaa-aaaa-aaaa-"+String(i).padStart(12,"0");
+test("metrics reject impossible playback, forged labels and malformed cookies",()=>{
+  const s=sample("1",1000);
+  for(const patch of [{watched_ms:NaN},{duration_ms:0},{covered_ms:12000},{covered_ms:5000},{exited:"true"}])
+    assert.equal(metrics({...s,...patch}),null);
+  assert.equal(metrics({...s,completed:true}).completed,undefined);
+  assert.deepEqual(unpack("bad","me"),[]);
+  let cookie="";
+  for(let i=0;i<27;i++)cookie=pack(uuid(1),unpack(cookie,uuid(1)),uuid(i),metrics(s));
+  assert.equal(unpack(cookie,uuid(1)).length,24);
+  assert.deepEqual(unpack(cookie,uuid(2)),[]);
+  assert.ok(cookie.length<3500);
+});
+test("fallback rechecks video visibility and does not bypass a policy failure",async()=>{
+  let visible=true,code="PGRST205";
+  const db=createClient("https://example.invalid","test",{auth:{persistSession:false},global:{fetch:async url=>{
+    if(new URL(url).pathname.endsWith("studio_playback"))return Response.json({code},{status:404});
+    return Response.json(visible?[video(uuid(3))]:[]);
+  }}});
+  const save=()=>recordWatch(db,uuid(1),uuid(3),metrics(sample("1",9000)),"");
+  const cookie=await save();
+  assert.equal((await watchHistory(db,uuid(1),cookie)).length,1);
+  visible=false;
+  assert.deepEqual(await watchHistory(db,uuid(1),cookie),[]);
+  await assert.rejects(save(),{code:"42501"});
+  code="42501";visible=true;
+  await assert.rejects(save(),{code:"42501"});
+});

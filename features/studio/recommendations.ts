@@ -1,3 +1,4 @@
+import type { Observation } from "./playback";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Post } from "./contract";
 
@@ -57,9 +58,47 @@ function decay(at: string, now: number, halfLifeHours: number) {
   return Number.isFinite(age) ? 2 ** (-Math.max(age,0)/(3600000*halfLifeHours)) : 0;
 }
 
+// Fit a small per-viewer logistic regression on demand. Sparse creator,
+// hashtag and format features let an unseen video inherit relevant signals.
+// The weights stay in this request and never enter another viewer's ranking.
+export function fitPlayback(samples: Observation[], now: number) {
+  const weights = new Map<string,number>();
+  const seen = new Set<string>();
+  const features = (item: Pick<Post,"author_id"|"body"|"kind">) => {
+    const tags = topics(item.body);
+    return [
+      ["creator:"+item.author_id,1],["format:"+item.kind,.18],
+      ...tags.map(tag=>[tag,1/Math.sqrt(tags.length)] as const),
+    ] as const;
+  };
+  const predict = (x:ReturnType<typeof features>) => 1/(1+Math.exp(-x.reduce(
+    (sum,[key,value])=>sum+value*(weights.get(key)??0),0)));
+  for(const row of samples.slice(0,100).reverse()){
+    const ratio=row.covered_ms/row.duration_ms;
+    const complete=ratio>=.9;
+    const skip=row.exited && row.watched_ms<3000 && ratio<.25;
+    // A pause, background transition or progress checkpoint is not a skip.
+    if(!complete && !row.exited && ratio<.5)continue;
+    if(complete || skip)seen.add(row.post_id);
+    const target=complete ? 1 : skip ? 0 : .65*ratio+.35*Math.min(1,row.watched_ms/30000);
+    const x=features(row.item);
+    const scale=decay(row.updated_at,now,24*10)*(complete||skip?1:.55);
+    const residual=target-predict(x);
+    for (const [key,value] of x) {
+      const prior=weights.get(key)??0;
+      weights.set(key,prior+.8*scale*(residual*value-.04*prior));
+    }
+  }
+  return (post:Post)=>{
+    if(post.media_type!=="video")return 0;
+    return 2*predict(features(post))-1-(seen.has(post.id) ? .8 : 0);
+  };
+}
+
 // Rank only this complete chronological page. Never use a ranked position
 // as a database cursor: changing preferences cannot skip or repeat a page.
-export function recommend(posts: Post[], surface: Surface, history: History, viewer: string, now: number) {
+export function recommend(posts: Post[], surface: Surface, history: History, viewer: string, now: number, samples: Observation[] = []) {
+  const affinity=fitPlayback(samples,now);
   const reels = surface === "clips";
   const authors = new Map<string,number>();
   const tags = new Map<string,number>();
@@ -75,10 +114,12 @@ export function recommend(posts: Post[], surface: Surface, history: History, vie
     const age = decay(post.created_at,now,reels ? 72 : 24);
     const popularity = Math.min(1,Math.log1p(post.likeCount + 2*post.commentCount)/6);
     const engaged = Boolean(post.liked || post.saved);
-    const score = reels
+    const learned=affinity(post);
+    const baseline = reels
       ? 2*age + 1.6*popularity + 3.5*interest + 1.5*creator + Number(follow) - 3*Number(engaged)
       : 3*age + popularity + 1.6*interest + 2*creator + 2.5*Number(follow) - 1.5*Number(engaged);
-    const reason = follow && !reels ? "Following" : interest > .2 ? "Similar topics"
+    const score=baseline+learned*(reels?3.2:1.8);
+    const reason = learned>.12 ? "Based on your viewing" : follow && !reels ? "Following" : interest > .2 ? "Similar topics"
       : creator > .15 ? "Creator you enjoy" : follow ? "Following"
       : popularity > .55 ? "Popular" : age >= .5 ? "Recent" : "Explore";
     return {post,score,reason,unfamiliar:!follow && creator < .1 && post.author_id !== viewer && !engaged};
