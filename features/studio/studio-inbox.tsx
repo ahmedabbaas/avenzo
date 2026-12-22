@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowUp, ChevronDown, CircleAlert, Inbox, LoaderCircle, LockKeyhole, MessageCircle,
+  ArrowLeft, ArrowUp, ArrowUpRight, Layers, ChevronDown, CircleAlert, Inbox, LoaderCircle, LockKeyhole, MessageCircle,
   RefreshCw, Search, SquarePen, UserRound, X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Avatar, studioGet, studioSend, useRefresh } from "./studio-parts";
+import AvenzoRibbon from "./avenzo-ribbon";
 import { sharedPostPath } from "./contract";
 import type { Card, Message, Snapshot } from "./contract";
 import "../../app/avenzo-studio-inbox.css";
@@ -76,7 +77,7 @@ export default function StudioInbox({ data, error, person, onChanged }:
   return <section className="st-im" data-thread={person ? "true" : "false"} aria-label="Messages workspace">
     <section className="st-im-list" aria-label="Inbox">
       <header className="st-im-list-head">
-        <div><div className="st-im-kicker"><LockKeyhole size={12} aria-hidden="true"/> DIRECT MESSAGES</div><h1>Messages</h1></div>
+        <div><div className="st-im-kicker"><LockKeyhole size={12} aria-hidden="true"/> AVENZO DIRECT</div><h1>Messages</h1></div>
         <button className="st-im-icon st-im-new" type="button" onClick={() => setNewOpen(true)} aria-label="New message" title="New message"><SquarePen size={18}/></button>
       </header>
       <div className="st-im-find">
@@ -104,8 +105,9 @@ export default function StudioInbox({ data, error, person, onChanged }:
     </section>
     {person ? <Thread key={person} person={person} onChanged={onChanged}/> :
       <section className="st-im-thread st-im-welcome" aria-label="Conversation">
-        <InboxState icon={MessageCircle} title="A little more personal">
-          <p>Pick a conversation or start a new one. Your direct messages live here.</p>
+        <AvenzoRibbon/>
+        <InboxState icon={MessageCircle} title="Your conversations">
+          <p>Choose a chat or start a new one.</p>
           <button type="button" className="st-im-action" onClick={() => setNewOpen(true)}><SquarePen size={16}/> New message</button>
         </InboxState>
       </section>}
@@ -129,6 +131,11 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
   const other = latest?.cards?.find(card => card.id === person && card.id !== latest.viewer.id);
   const archiveCursor = olderCursor ?? latest;
   const messages = distinctMessages([...older, ...(latest?.messages ?? [])]);
+  const sharedDialog=useRef<HTMLDialogElement>(null);
+  const sharedItems=messages.flatMap(message=>{
+    const path=sharedPostPath(message.body);
+    return path?[{path,message}]:[];
+  }).reverse();
   const finalId = messages.at(-1)?.id;
 
   useEffect(() => {
@@ -207,10 +214,19 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
       <Link className="st-im-icon st-im-back" href={inboxUrl} aria-label="Back to inbox"><ArrowLeft size={19}/></Link>
       {other ? <Link className="st-im-peer" href={profileUrl(other.id)}><Avatar person={other}/><span><strong>{name(other)}</strong><small>@{other.username}</small></span></Link> : <strong>Conversation</strong>}
       <div className="st-im-thread-tools">
+        {other&&<button className="st-im-icon" type="button" aria-haspopup="dialog" aria-label="Shared posts" title="Shared posts" onClick={()=>sharedDialog.current?.showModal()}><Layers size={19}/></button>}
         <button type="button" className="st-im-icon" aria-label="Refresh conversation" title="Refresh conversation" onClick={() => { refresh(); onChanged(); }}><RefreshCw size={16}/></button>
         {other && <Link className="st-im-icon st-im-profile" href={profileUrl(other.id)} aria-label="View profile" title="View profile"><UserRound size={18}/></Link>}
       </div>
     </header>
+    <AvenzoRibbon seed={person}/>
+    <dialog className="az-shared st-im-dialog" ref={sharedDialog} aria-label="Shared posts">
+      <header><h2>Shared posts</h2><button type="button" className="st-im-icon" aria-label="Close shared posts" onClick={()=>sharedDialog.current?.close()}><X size={19}/></button></header>
+      <p className="st-im-dialog-note">{sharedItems.length?"From the messages loaded in this chat.":"No posts in the messages loaded so far."}</p>
+      {sharedItems.map(({path,message})=><Link key={message.id} href={path} onClick={()=>sharedDialog.current?.close()}>
+        <Layers size={20}/><span>{message.sender_id===latest?.viewer.id?"You":other?name(other):"Member"} shared a post<small>{dayLabel(message.created_at)} · {clock(message.created_at)}</small></span><ArrowUpRight size={18}/>
+      </Link>)}
+    </dialog>
     {!latest ? <div className="st-im-thread-body">
       {problem ? <InboxState icon={CircleAlert} alert title="Couldn't open this conversation"><p>{problem}</p><button className="st-im-plain" onClick={refresh}>Try again</button></InboxState>
         : <InboxState busy icon={LoaderCircle} title="Opening conversation"/>}
@@ -232,7 +248,7 @@ function Thread({ person, onChanged }: { person: string; onChanged: () => void }
                 <div className="st-im-packet">
                   {!self && <div className="st-im-peer-slot">{!sameRun && <Avatar person={other} compact/>}</div>}
                   <div className="st-im-message">
-                    <span className="st-im-sr">{self ? "You" : name(other)}: </span><p>{shared ? <Link className="st-shared-link" href={shared}><ArrowUp size={16} aria-hidden="true"/> Open shared post</Link> : message.body}</p>
+                    <span className="st-im-sr">{self ? "You" : name(other)}: </span><p>{shared ? <Link className="st-shared-link" href={shared}><Layers size={17} aria-hidden="true"/> Shared post <ArrowUpRight size={16} aria-hidden="true"/></Link> : message.body}</p>
                     {!sameRun && <time dateTime={message.created_at}>{clock(message.created_at)}</time>}
                   </div>
                 </div>
