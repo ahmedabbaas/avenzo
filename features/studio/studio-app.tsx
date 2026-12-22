@@ -4,8 +4,8 @@ import { useRuntimePreferences } from "../settings/lib/runtime-preferences";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Eye, EyeOff, Grid3X3, Heart, Home, LogOut, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Archive, ArrowLeft, ArrowRight, Bell, Bookmark, CircleUserRound, Clapperboard, Compass, Eye, EyeOff, Grid3X3, Heart, Home, LogOut, Menu, X, MessageCircle, Plus, Search, Settings2, Sparkles, UsersRound } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ThemeSwitch from "../../components/theme-switch";
 import AvenzoLoading from "../../components/avenzo-loading";
 import { isStudioView, studioUuid } from "./contract";
@@ -37,6 +37,7 @@ export const studioLink = (view: StudioView, person?: string) =>
 type LoadState = {key:string; value?:Snapshot; error?:string};
 
 export default function StudioApp() {
+  const menu=useRef<HTMLDialogElement>(null);
   const params=useSearchParams(); const router=useRouter();const pathname=usePathname();
   const fromPath=pathname==="/reels"?"clips":pathname==="/messages"?"messages":"home";
   const v=params.get("view");const legacy=params.get("screen");
@@ -146,6 +147,9 @@ export default function StudioApp() {
   }
   const own=Boolean(data?.person&&viewer?.id===data.person.id);
   const relation=data?.follows?.[0];
+  const creators=Array.from(new Map((data?.posts??[]).flatMap(p=>
+    p.author&&p.author.id!==viewer?.id?[[p.author.id,p.author] as const]:[]
+  )).values()).slice(0,5);
   const participant=(id:string)=>data?.cards?.find(p=>p.id===id);
   const personLine=(p:Person)=>(
     <article className="st-person" key={p.id}>
@@ -154,7 +158,7 @@ export default function StudioApp() {
     </article>
   );
   return (
-    <div className={"studio-web"+(inboxView?" st-im-page":"")}>
+    <div className={"studio-web st-social"+(inboxView?" st-im-page":"")+(view==="clips"&&!post?" st-player-page":"")}>
       <header className="st-bar">
         <Link className="st-brand" href="/home" aria-label="AVENZO Home"><Image src="/avenzo-logo-premium.png" width={45} height={45} alt="" priority/><b>AVENZO<span>.</span></b></Link>
         <form className="st-search" action={searchPeople} role="search" key={search}>
@@ -165,8 +169,26 @@ export default function StudioApp() {
           <Link className="st-icon st-board-action" aria-label="Messages" href={studioLink("messages")}><MessageCircle size={19} aria-hidden="true"/></Link>
           <button type="button" className="st-button st-primary st-board-create" disabled={!viewer} onClick={()=>setComposer("post")}><Plus size={17} aria-hidden="true"/> Create post</button>
           <ThemeSwitch/><Link className="st-icon" aria-label="Settings" href="/settings"><Settings2 size={19}/></Link><Link href={studioLink("profile")} aria-label="Your profile"><Avatar person={viewer} compact/></Link></div>
+        <div className="st-pocket">
+          <button type="button" disabled={!viewer} aria-label={startKind==="clip"?"Create reel":startKind==="moment"?"Create moment":"Create post"} onClick={()=>setComposer(startKind)}><Plus size={23}/></button>
+          <Link href={studioLink("activity")} aria-label="Activity"><Bell size={21}/></Link>
+          <button type="button" aria-label="More options" aria-haspopup="dialog" onClick={()=>menu.current?.showModal()}><Menu size={23}/></button>
+        </div>
       </header>
-      <nav className="st-mobile-quick" aria-label="More views">{nav.filter(n=>["moments","activity","saved"].includes(n.id)).map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={15}/><span>{label}</span></Link>)}</nav>
+      <dialog className="st-more" ref={menu} aria-label="More options">
+        <header><strong>More options</strong><button type="button" aria-label="Close menu" onClick={()=>menu.current?.close()}><X size={21}/></button></header>
+        <form action={form=>{menu.current?.close();searchPeople(form);}} role="search">
+          <input name="q" aria-label="Find people" placeholder="Search people" maxLength={64} required/>
+          <button type="submit" aria-label="Search"><Search size={19}/></button>
+        </form>
+        <nav aria-label="More views" onClick={()=>menu.current?.close()}>
+          <Link href={studioLink("moments")}><Sparkles size={19}/>Moments</Link>
+          <Link href={studioLink("saved")}><Bookmark size={19}/>Saved</Link>
+          <Link href={studioLink("saved")+"&tab=liked"}><Heart size={19}/>Liked</Link>
+          <Link href="/settings"><Settings2 size={19}/>Settings</Link>
+        </nav>
+        <footer><ThemeSwitch/><button type="button" onClick={()=>{menu.current?.close();void signOut();}}><LogOut size={17}/> Sign out</button></footer>
+      </dialog>
       <div className="st-layout">
         <aside className="st-left">
           <Link className="st-rail-brand" href="/home" aria-label="AVENZO Home">
@@ -184,7 +206,7 @@ export default function StudioApp() {
           <footer className="st-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/help">Help</Link></footer>
         </aside>
         <main className={"st-main"+(homeFeed?" st-main-feed":"")} aria-label={title}>
-          {!inboxView&&<div className="st-heading">
+          {homeFeed||view==="clips"&&!post?<h1 className="st-im-sr">{title}</h1>:!inboxView&&<div className="st-heading">
             <div><h1>{title}</h1>{(view!=="home"||post)&&<p>{post?"A post shared on AVENZO.":descriptions[view]}</p>}</div>
             {post?<Link className="st-button st-subtle" href={fromProfile?studioLink("profile",person)+(profileReels?"&tab=reels":""):fromDiscover?studioLink("discover"):"/home"}><ArrowLeft size={15}/> {fromProfile?"Profile":fromDiscover?"Discover":"Feed"}</Link>:view==="home"||view==="clips"||view==="moments"?<button className="st-button st-primary st-mobile-compose" disabled={!viewer} onClick={()=>setComposer(startKind)}><Plus size={17}/><span>Create</span></button>:null}
           </div>}
@@ -244,11 +266,16 @@ export default function StudioApp() {
              </div>}
         </main>
         {homeFeed&&<aside className="st-discovery-rail" aria-label="Explore AVENZO">
-          <h2>Beyond your feed</h2><p>Find new voices, watch a reel or revisit something you saved.</p>
-          <Link href={studioLink("discover")}><Compass size={22}/><span>Find your people<small>Discover your next connection</small></span></Link>
-          <Link href={studioLink("clips")}><Clapperboard size={22}/><span>Watch Reels<small>Short videos from Avenzo</small></span></Link>
-          <Link href={studioLink("saved")}><Bookmark size={22}/><span>Worth keeping<small>Revisit your saved posts</small></span></Link>
-          <small>AVENZO · CONNECT. SHARE. BELONG.</small>
+          <h2>From your feed</h2>
+          {creators.map(person=><div className="st-creator" key={person.id}>
+            <Link href={studioLink("profile",person.id)}><Avatar person={person} compact/><span>{person.display_name||person.username}<small>@{person.username}</small></span></Link>
+            <Link href={studioLink("messages",person.id)} aria-label={"Message @"+person.username}><MessageCircle size={18}/></Link>
+          </div>)}
+          {!creators.length&&<p>Find people to follow and see their posts here.</p>}
+          <Link className="st-more-people" href={studioLink("discover")+"&tab=people"}>Discover people <ArrowRight size={16}/></Link>
+          <h2>Your collection</h2>
+          <Link href={studioLink("saved")}><Bookmark size={18}/> Saved posts</Link>
+          <Link href={studioLink("saved")+"&tab=liked"}><Heart size={18}/> Liked posts</Link>
         </aside>}
       </div>
       <nav className="st-mobile-nav" aria-label="Mobile navigation">{mobileNav.map(({id,label,icon:Icon})=><Link key={id} href={studioLink(id)} aria-current={view===id?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}</nav>
